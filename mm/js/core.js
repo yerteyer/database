@@ -104,7 +104,8 @@ function addMember(x){ // grows typed arrays (rare)
   const m={i:N-1,code:String(x.code),name:x.name||'',sub:x.sub||'',tier:'',cat:'',addr:'',vil:'',dist:'',city:'',phone:'',phoneRaw:'',km:null,reg:'',mvisit:'',lat:null,lng:null,coord:null,master:0,seg:segFromSub(x.sub)||'REGULER'};m.id='M-'+safeId(m.code);
   D.mem.push(m);D.byCode[U(m.code)]=m;return m;
 }
-function periodLabel(p,short){const [y,m]=D.periods[p].split('-').map(Number);const part=p===D.P-1&&D.pdays[p]<new Date(y,m,0).getDate();return (short?`${MON[m-1]} ${String(y).slice(2)}`:`${MONL[m-1]} ${y}`)+(part&&!short?` (1–${D.pdays[p]})`:part?'*':'')}
+function monthLabel(k,short){const [y,m]=String(k).split('-').map(Number);return m?(short?`${MON[m-1]} ${String(y).slice(2)}`:`${MONL[m-1]} ${y}`):String(k)}
+function periodLabel(p,short){if(!D.periods[p])return'';const [y,m]=D.periods[p].split('-').map(Number);const part=p===D.P-1&&D.pdays[p]<new Date(y,m,0).getDate();return (short?`${MON[m-1]} ${String(y).slice(2)}`:`${MONL[m-1]} ${y}`)+(part&&!short?` (1–${D.pdays[p]})`:part?'*':'')}
 function periodEnd(p){const [y,m]=D.periods[p].split('-').map(Number);return p===D.P-1?D.asOf:new Date(y,m,0)}
 function periodStart(p){const [y,m]=D.periods[p].split('-').map(Number);return new Date(y,m-1,1)}
 function isPartial(p){const [y,m]=D.periods[p].split('-').map(Number);return D.pdays[p]<new Date(y,m,0).getDate()}

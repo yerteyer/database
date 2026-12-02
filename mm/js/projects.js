@@ -144,7 +144,13 @@ function rkmBrief(r){if(!r)return'';if(r.sum)return r.sum;
 /* toko kecil di Project Klik: hanya kunjungan tim Klik + SPV Klik yang dihitung */
 /* Jenis RKM yang sesuai tiap project: kunjungan dengan jenis ini diutamakan; bila tidak ada, kunjungan jenis lain tetap dihitung */
 const RKM_PREF={SVK:/AKTIVASI/,LOY:/LOYALTY|REGULER/,SVY:/AKTIVASI/,MAP:/AKTIVASI/,LMS:/TIDUR/,SLP:/BELUM BELANJA|TIDUR/,KTR:/TURUN|BELUM BELANJA|REGULER/};
-function visitOf(e){const x=visitIdx();const c=U(e.code);const vis=e.klik?D.M.klikVis:null;const pref=RKM_PREF[e.src]||null;const from=rkmFromOf(e);
+/* Project Admin (luar 15 km, PIC ADMIN): selain RKM, catatan admin (kendala, janji, hasil) atau status janji/berhasil/tidak berminat
+   dihitung "sudah dikunjungi" — hanya untuk member PIC ADMIN (permintaan pengguna 2 Des) */
+const ADM_DONE=new Set(['Janji belanja / aktivasi','Berhasil','Tidak berminat']);
+function admVisit(e){if(!e||!e.id||!admKmOf(e))return null;const f=fuOf(e.id);const note=String(f.note||'').trim();if(!note&&!ADM_DONE.has(f.status))return null;
+  const d=String(f.at||'').slice(0,10);if(d&&d<rkmFromOf(e))return null;return{adm:1,date:d||iso(TODAY),pic:ADMIN,type:'',issues:'',notes:note||f.status}}
+function visitOf(e){return visitRkm(e)||admVisit(e)}
+function visitRkm(e){const x=visitIdx();const c=U(e.code);const vis=e.klik?D.M.klikVis:null;const pref=RKM_PREF[e.src]||null;const from=rkmFromOf(e);
   const pick=l=>{if(!l)return null;let any=null;for(let i=l.length-1;i>=0;i--){const r=l[i];if(vis&&!vis.has(U(r.pic)))continue;if(r.date<from)continue;if(!pref||pref.test(U(r.type)))return r;if(!any)any=r}return any};
   if(c&&x.byCode[c])return pick(x.byCode[c]);
   const nm=x.byName[ownKey(e.name)];

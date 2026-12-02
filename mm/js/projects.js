@@ -211,7 +211,7 @@ function svkClean(o){const all=o.rows;const memOf=e=>e.code||(e.m&&e.m.code)||((
   /* calon tanpa surveyor → PIC sementara = PIC yang paling sering kunjungan RKM di kelurahannya (fallback kecamatan) — permintaan pengguna 2 Des */
   const nk=x=>U(x||'').replace(/[^A-Z]/g,'');const kel={},kec={};
   (D.rkm||[]).forEach(r=>{const m=D.byCode[U(r.code)];if(!m||!r.pic)return;const pc=U(r.pic);[[kel,nk(m.vil)],[kec,nk(m.dist)]].forEach(([t,k])=>{if(!k)return;const c=t[k]=t[k]||{};c[pc]=(c[pc]||0)+1})});
-  /* hanya PIC yang terdaftar sebagai surveyor di CMS (supaya bisa di-set di CMS) */const SVP=new Set(all.filter(e=>e.sv&&e.pic).map(e=>e.pic));const okP=k=>!SVP.size||SVP.has(k);
+  /* hanya PIC yang terdaftar sebagai surveyor di CMS (supaya bisa di-set di CMS) */const SVP=new Set(all.filter(e=>e.sv&&e.pic).map(e=>e.pic));/* Welly sering pengantaran luar kota → tidak diberi PIC sementara; wilayahnya disebar ke surveyor lain yang sering RKM di sana (permintaan pengguna 2 Des) */const SVK_AUTO_SKIP=new Set(['WELLY']);const okP=k=>(!SVP.size||SVP.has(k))&&!SVK_AUTO_SKIP.has(k);
   const top=c=>{const t=c&&Object.entries(c).filter(([k])=>okP(k)).sort((x,y)=>y[1]-x[1])[0];return t?t[0]:''};
   const mem=[],nosv=[],far=[],dup=[];let rest=[];
   all.forEach(e=>{const c=memOf(e);const co=e.coord;e.km=co?kmFrom(IGR_PKU,co):null;

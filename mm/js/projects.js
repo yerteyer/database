@@ -41,12 +41,31 @@ function parseSleepers(ds){
     out.rows.push(ent({src:'SLP',code,name:String(r[ix.nama]||''),addr:r[ix.alamat]||'',kel:title(r[ix.kel]||''),kec:title(r[ix.kec]||''),phone:phone62(r[ix.hp]),coord:parseCoord(r[ix.coord]),tier:r[ix.segm]||'',kgo:num(r[ix.kgo]),last,days:last?daysBetween(last,TODAY):null,back,sub,seg:segFromSub(sub)||'REGULER',pic:ix.pic>=0?U(r[ix.pic]||''):'',m}))}
   out.ok=out.rows.length>0;return out;
 }
-/* Project 5 · Loyalty MM Sleepers (promo 3–31 Nov 2026, 1x/member, belanja ≥ Rp1 jt → 10.000 poin IGR) */
-const LMS={start:3,min:1e6,poin:10000,period:'2026-11',JENIS:['1 BULAN','2 BULAN','3 BULAN','4 BULAN','LEBIH DARI 4 BULAN']};
-const lmsLabel=e=>!e.back?'Belum kembali':e.eligible?'Kembali ≥ Rp1 jt · 10.000 poin':'Kembali < Rp1 jt';
+/* Project 5 · Loyalty MM Sleepers — aturan promo PER BULAN.
+   Bulan aktif dibaca dari nama file daftar sleeper (mis. "...Desember 2026...") atau, bila tidak ada, bulan tanggal upload.
+   Nov 2026: 3–30 Nov · belanja ≥ Rp1 jt = 10.000 poin IGR.
+   Des 2026: 2–31 Des · ≥ Rp1 jt = 10.000 poin · loyalty ≥ Rp10/20/30 jt = iKupon 75/150/300 rb · insentif PIC 10.000/member capai loyalty · RKM mulai 1 Des.
+   Semua 1x/member, di luar item larangan (data sales per member belum memisahkan item larangan → angka dashboard = perkiraan). */
+const LMS_CFG={
+  '2026-11':{period:'2026-11',start:3,end:30,min:1e6,poin:10000,rkmFrom:'2026-11-01',levels:[],insentif:0},
+  '2026-12':{period:'2026-12',start:2,end:31,min:1e6,poin:10000,rkmFrom:'2026-12-01',insentif:10000,
+    levels:[{n:1,min:1e7,kupon:75000},{n:2,min:2e7,kupon:150000},{n:3,min:3e7,kupon:300000}]}};
+const LMS={JENIS:['1 BULAN','2 BULAN','3 BULAN','4 BULAN','LEBIH DARI 4 BULAN']};
+const BLN_ID=['januari','februari','maret','april','mei','juni','juli','agustus','september','oktober','november','desember'];
+function lmsPeriodOf(meta){const fn=String(meta&&meta.fileName||'').toLowerCase();const y=(fn.match(/20\d\d/)||[])[0]||'2026';
+  for(let i=0;i<12;i++)if(new RegExp('(^|[^a-z])('+BLN_ID[i]+'|'+BLN_ID[i].slice(0,3)+')([^a-z]|$)').test(fn))return y+'-'+String(i+1).padStart(2,'0');
+  return meta&&meta.updatedAt?String(meta.updatedAt).slice(0,7):''}
+function lmsSetPeriod(){const ks=Object.keys(LMS_CFG).sort();let p=lmsPeriodOf(typeof S!=='undefined'&&S.meta&&S.meta.lms);if(!LMS_CFG[p])p=p>ks[ks.length-1]?ks[ks.length-1]:ks[0];
+  Object.assign(LMS,LMS_CFG[p]);const [y,m]=LMS.period.split('-').map(Number);LMS.y=y;LMS.mi=m-1;LMS.mon=MON[m-1];LMS.bln=MONL[m-1];LMS.range=`${LMS.start}–${LMS.end} ${LMS.mon}`;
+  LMS.from=new Date(y,m-1,LMS.start);LMS.until=new Date(y,m-1,LMS.end);return LMS}
+lmsSetPeriod();
+const rbS=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
+function lmsLvl(g){let l=null;for(const x of LMS.levels||[])if(g>=x.min)l=x;return l}
+function lmsNext(g){return(LMS.levels||[]).find(x=>g<x.min)||null}
+const lmsLabel=e=>!e.back?'Belum kembali':e.lvl?`Loyalty Level ${e.lvl.n} · iKupon ${rbS(e.lvl.kupon)} + ${fmtN(LMS.poin)} poin`:e.eligible?`Kembali ≥ Rp1 jt · ${fmtN(LMS.poin)} poin`:'Kembali < Rp1 jt';
 function lmsNov(m){const q=D.periods.indexOf(LMS.period);if(!m||q<0)return{g:0,s:0,d:0};const i=m.i*D.P+q;return{g:D.G[i]||0,s:D.STK[i]||0,d:D.LD[i]||0}}
 function parseLms(ds){
-  const out={rows:[],ok:false};const A=ds&&ds.sheets&&ds.sheets.main;if(!A)return out;
+  lmsSetPeriod();const out={rows:[],ok:false};const A=ds&&ds.sheets&&ds.sheets.main;if(!A)return out;
   const hi=findHdrRow(A,[/MEMBER/,/JENIS SLEEPER/]);if(hi<0)return out;const h=A[hi];
   const ix={sub:hdrIdx(h,/^SUB/),mem:hdrIdx(h,/^MEMBER$|KODE MEMBER/),nama:hdrIdx(h,/NAMA/),alamat:hdrIdx(h,/ALAMAT/),kel:hdrIdx(h,/KELURAHAN/),kec:hdrIdx(h,/KECAMATAN/),hp:hdrIdx(h,/NO HP|HP/),segm:hdrIdx(h,/SEGMENTASI/),kgo:hdrIdx(h,/DARI GO/),last:hdrIdx(h,/KUNJ TERAKHIR/),jenis:hdrIdx(h,/JENIS SLEEPER/),coord:hdrIdx(h,/KOORDINAT/),pic:hdrIdx(h,/^PIC|ADVISOR/)};
   const seen={};
@@ -54,8 +73,8 @@ function parseLms(ds){
     const lastBefore=toDate(r[ix.last]);const nv=lmsNov(m);const back=nv.d>=LMS.start&&nv.g>0;const sub=String(r[ix.sub]??(m&&m.sub)??'');
     let id=m?m.id:'X-'+safeId(code);if(seen[id])id+='-L';seen[id]=1;
     out.rows.push(ent({id,src:'LMS',code,name:String(r[ix.nama]||''),addr:r[ix.alamat]||'',kel:title(r[ix.kel]||''),kec:title(r[ix.kec]||''),phone:phone62(r[ix.hp]),coord:parseCoord(r[ix.coord]),tier:r[ix.segm]||'',
-      kgo:num(r[ix.kgo]),lastBefore,last:back?new Date(2026,10,nv.d):lastBefore,days:lastBefore?daysBetween(lastBefore,TODAY):null,jenis:U(r[ix.jenis]||'').replace(/\s+/g,' '),
-      novGross:nv.g,novStruk:nv.s,novLastDay:nv.d,back,eligible:back&&nv.g>=LMS.min,sub,seg:segFromSub(sub)||'REGULER',pic:ix.pic>=0?U(r[ix.pic]||''):'',m}))}
+      kgo:num(r[ix.kgo]),lastBefore,last:back?new Date(LMS.y,LMS.mi,nv.d):lastBefore,days:lastBefore?daysBetween(lastBefore,TODAY):null,jenis:U(r[ix.jenis]||'').replace(/\s+/g,' '),
+      novGross:nv.g,novStruk:nv.s,novLastDay:nv.d,back,eligible:back&&nv.g>=LMS.min,lvl:back?lmsLvl(nv.g):null,nextLvl:lmsNext(nv.g),sub,seg:segFromSub(sub)||'REGULER',pic:ix.pic>=0?U(r[ix.pic]||''):'',m}))}
   out.ok=out.rows.length>0;return out;
 }
 const CAT={BERHASIL:{l:'Berhasil get member',c:'#1baf7a'},KLIK:{l:'Belanja sedikit / toko kecil → Klik',c:'#eb6834'},REVISIT:{l:'Pemilik tidak di tempat / pending',c:'#2a78d6'},KOMP:{l:'Setia ke grosir terdekat / sales',c:'#6250d6'},JAUH:{l:'Jauh / tidak ada kendaraan',c:'#0e9aa7'},DAFTAR:{l:'Sudah daftar, belum ambil kartu',c:'#c2185b'},SUDAH:{l:'Sudah member (aktif/tidur/pindah)',c:'#eda100'},LAIN:{l:'Lainnya',c:'#a8a69f'}};
@@ -107,6 +126,8 @@ function lastRkm(code){const l=D.rkmBy[U(code)];return l&&l.length?l[l.length-1]
    (bagian sebelum tanda kurung) — hanya untuk toko yang memang belum punya kode (ACC survey, mapping).
    Baris uji "Tes" diabaikan. Hanya Tanggal RKM 1 Nov s/d RKM terakhir (tidak lewat hari ini) yang dihitung. */
 const RKM_FROM='2026-11-01';
+/* awal hitung kunjungan per project: P5 mengikuti bulan promo (Des → 1 Des), project lain 1 Nov */
+const rkmFromOf=e=>e&&e.src==='LMS'?LMS.rkmFrom:RKM_FROM;
 const nmKey=s=>U(s).replace(/^[_*\s]+/,'').replace(/[^A-Z0-9]/g,'');
 const ownKey=s=>nmKey(String(s||'').split('(')[0]);
 const okCode=c=>/^[A-Z0-9]{5,6}$/.test(c)&&!/^0+$/.test(c);
@@ -123,8 +144,8 @@ function rkmBrief(r){if(!r)return'';if(r.sum)return r.sum;
 /* toko kecil di Project Klik: hanya kunjungan tim Klik + SPV Klik yang dihitung */
 /* Jenis RKM yang sesuai tiap project: kunjungan dengan jenis ini diutamakan; bila tidak ada, kunjungan jenis lain tetap dihitung */
 const RKM_PREF={SVK:/AKTIVASI/,LOY:/LOYALTY|REGULER/,SVY:/AKTIVASI/,MAP:/AKTIVASI/,LMS:/TIDUR/,SLP:/BELUM BELANJA|TIDUR/,KTR:/TURUN|BELUM BELANJA|REGULER/};
-function visitOf(e){const x=visitIdx();const c=U(e.code);const vis=e.klik?D.M.klikVis:null;const pref=RKM_PREF[e.src]||null;
-  const pick=l=>{if(!l)return null;let any=null;for(let i=l.length-1;i>=0;i--){const r=l[i];if(vis&&!vis.has(U(r.pic)))continue;if(!pref||pref.test(U(r.type)))return r;if(!any)any=r}return any};
+function visitOf(e){const x=visitIdx();const c=U(e.code);const vis=e.klik?D.M.klikVis:null;const pref=RKM_PREF[e.src]||null;const from=rkmFromOf(e);
+  const pick=l=>{if(!l)return null;let any=null;for(let i=l.length-1;i>=0;i--){const r=l[i];if(vis&&!vis.has(U(r.pic)))continue;if(r.date<from)continue;if(!pref||pref.test(U(r.type)))return r;if(!any)any=r}return any};
   if(c&&x.byCode[c])return pick(x.byCode[c]);
   const nm=x.byName[ownKey(e.name)];
   if(c)return nm?pick(nm.filter(r=>lev1(U(r.code),c))):null; // nomor member salah ketik 1 digit + nama pemilik sama
@@ -154,13 +175,13 @@ function statusOf(e){const f=fuOf(e.id);if(f.status)return f.status;if(e.src==='
    Dicek dari data sales terbaru (upload sales per member maupun per struk → D.G / D.LD), jadi ikut berubah tiap ada update sales.
    Toko dicocokkan ke member lewat: kode member → No HP sama → nama lengkap (pemilik + toko) persis → nama pemilik sama dengan
    member BARU (daftar ≥ 7 hari sebelum tgl survey/daftar, atau kode baru dari file sales) dan hanya bila calonnya tepat satu.
-   Dihitung "sudah belanja" bila tanggal belanja terakhir ≥ acuan: P2 tgl survey · P3 tgl daftar · P5 3 Nov (awal promo) · P7 1 Okt. */
+   Dihitung "sudah belanja" bila tanggal belanja terakhir ≥ acuan: P2 tgl survey · P3 tgl daftar · P5 awal promo bulan aktif (3 Nov / 2 Des) · P7 1 Okt. */
 const BUY_SRC={MAP:'Project 2',SVY:'Project 3',LMS:'Project 5',SVK:'Project 7'};
 let _bix=null;
 function buyIdx(){if(_bix&&_bix.n===D.mem.length)return _bix;const ph={},full={},own={};
   for(const m of D.mem){const p=phone62(m.phone||m.phoneRaw);if(p)(ph[p]=ph[p]||[]).push(m);const f=nmKey(m.name);if(f.length>=5)(full[f]=full[f]||[]).push(m);const o=ownKey(m.name);if(o.length>=5)(own[o]=own[o]||[]).push(m)}
   return _bix={n:D.mem.length,ph,full,own}}
-function buyRef(e){if(e.src==='LMS')return new Date(2026,10,LMS.start);if(e.src==='SVK')return new Date(2026,9,1); // P7: Excel survey tanpa tanggal → acuan 1 Okt
+function buyRef(e){if(e.src==='LMS')return LMS.from;if(e.src==='SVK')return new Date(2026,9,1); // P7: Excel survey tanpa tanggal → acuan 1 Okt
   const d=e.src==='SVY'?e.daftar:e.src==='MAP'?e.ts:null;return d||new Date(2026,10,1)}
 function buyMem(e){if(e.m)return{m:e.m,how:e.code?'kode member':'No HP'};const c=U(e.code||'');if(c&&D.byCode[c])return{m:D.byCode[c],how:'kode member'};const x=buyIdx();
   const one=l=>l&&l.length===1?l[0]:null;const ph=phoneOf(e);if(ph&&x.ph[ph]){const m=one(x.ph[ph])||x.ph[ph].slice().sort((a,b)=>(lastBuy(b)||0)-(lastBuy(a)||0))[0];return{m,how:'No HP'}}
@@ -192,7 +213,7 @@ function entOf(id){if(!id)return null;if(D.M.byId&&D.M.byId[id])return D.M.byId[
 
 function buildProjects(){
   const raw=S.raw;D.M.loy=parseLoyalty(raw.loyalty);D.M.slp=parseSleepers(raw.sleepers);D.M.map=parseMapping(raw.mapping);D.M.svy=parseSurvey(raw.survey);D.M.svyTolak=[];D.M.svy.rows.forEach(r=>{if(!r.pending)return;const v=lastAktivasi(r);if(fixTolak(v)){r.pending=false;r.tolakRkm=v;D.M.svyTolak.push(r)}});D.M.lms=parseLms(raw.lms);if(D.mapExtra&&D.mapExtra.length){D.M.map.rows=[...D.M.map.rows,...D.mapExtra]}
-  D.M.lms.rows=D.M.lms.rows.filter(e=>!MYMAPS_OUT.lms.has(U(e.code)));D.M.svy.rows=D.M.svy.rows.filter(e=>!MYMAPS_OUT.svy.has(e.id));
+  if(LMS.period==='2026-11')D.M.lms.rows=D.M.lms.rows.filter(e=>!MYMAPS_OUT.lms.has(U(e.code)));D.M.svy.rows=D.M.svy.rows.filter(e=>!MYMAPS_OUT.svy.has(e.id));
   applyExcelPic();
   D.M.byId={};[...D.M.loy.members,...D.M.slp.rows,...D.M.map.rows,...D.M.svy.rows,...D.M.lms.rows].forEach(e=>{D.M.byId[e.id]=D.M.byId[e.id]||e});
   D.M.projOf={};const tag=(id,t)=>{(D.M.projOf[id]=D.M.projOf[id]||[]).push(t)};
@@ -237,7 +258,7 @@ const PROJ={
   map:{n:'Project 2',t:'Mapping Get Member · Air Dingin & Air Putih',d:'Hasil kunjungan surveyor 2 wilayah',seg:true},
   svy:{n:'Project 3',t:'ACC Survey, Belum Aktivasi',d:'Pendaftar disetujui, kartu belum diambil',seg:true},
   klik:{n:'Project 4',t:'Project Klik',d:'Belum belanja sejak 1 Okt · belanja turun Sep→Okt · semua toko kecil',seg:false},
-  lms:{n:'Project 5',t:'Loyalty MM Sleepers',d:'Promo 3–31 Nov · belanja ≥ Rp1 jt = 10.000 poin',seg:true},
+  lms:{n:'Project 5',t:'Loyalty MM Sleepers',get d(){return`Promo ${LMS.range} · ≥ Rp1 jt = 10.000 poin${LMS.levels.length?' · ≥ Rp10 jt = iKupon':''}`},seg:true},
   zb:{n:'Project 6',t:'Undangan Zumba × Salonpas',d:'Minggu 29 Nov 2026 · belanja Salonpas ≥ Rp50 rb · admin',seg:false},
   svk:{n:'Project 7',t:'Survey dari Apps Klik',d:'Toko hasil survey aplikasi Klik · foto toko · PIC = surveyor',seg:true},
 };

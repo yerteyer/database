@@ -1,6 +1,6 @@
 'use strict';
 /* ===== Project 5 · Survey dari Apps Klik =====
-   Toko yang didata surveyor lewat aplikasi Klik. PIC = kolom "Surveyor" di Excel (bukan pembagian wilayah biasa).
+   Calon member dari CMS surveyor (Jadwal Calon Member). PIC = surveyor; yang belum di-set → PIC RKM terbanyak di kelurahannya (sementara).
    Per toko: foto toko dari aplikasi (bila link bisa dibuka), rute Google Maps dari lokasi HP, cek sudah jadi member / sudah di Project 2,
    status kunjungan dari RKM (jenis Aktivasi diutamakan). No. KTP & email tidak disimpan. */
 const SVK_DROP=/KTP|NIK|E-?MAIL/;
@@ -41,14 +41,14 @@ async function svkView(no){const e=projRows('svk').find(x=>x.noSurvey===no);cons
   const bg=modal('Foto toko · '+(e?(e.toko||e.name):'#'+no),`<div id="svkv" class="svk-v"><div class="loading" style="padding:40px"><div class="spin"></div><b>Memuat foto…</b></div></div>`,{wide:true,extra:c?`<a class="btn pri" href="${svkRoute(c)}" target="_blank" rel="noopener">🧭 Rute dari lokasi saya</a>`:''});
   try{const arr=await getEnc('svkimg/'+no);const box=$('#svkv',bg);if(box)box.innerHTML=(arr||[]).map(s=>`<img src="${s}" alt="Foto toko">`).join('')+(e?`<div class="mut small">Survey #${esc(no)} · ${esc(e.owner||'')} · ${esc(svkAddr(e))}</div>`:'')}
   catch(err){const box=$('#svkv',bg);if(box)box.innerHTML='<div class="alert red">Foto gagal dimuat. Coba lagi sebentar.</div>'}}
-function svkInfo(r){const m=r.m;return`<div><b>${esc(r.toko||'–')}</b></div><div class="mut">Survey #${esc(r.noSurvey||'–')} · ${esc([r.kec,r.city].filter(Boolean).join(', '))}${r.km!=null?' · '+r.km.toFixed(1).replace('.',',')+' km dari IGR':''}</div>
+function svkInfo(r){const m=r.m;return`<div><b>${esc(r.toko||'–')}</b></div><div class="mut">Kode #${esc(r.noSurvey||'–')}${r.tgl?' · diisi '+fmtD(r.tgl):''} · ${esc([r.kel,r.kec].filter(Boolean).join(', '))}${r.km!=null?' · '+r.km.toFixed(1).replace('.',',')+' km dari IGR':''}</div>
   ${m||r.code?`<span class="tag good" data-tip="${m?esc((r.memHow||'Cocok')+' · '+m.code+' · '+m.name):'Kode member dari CMS surveyor ('+esc(r.memCms||'')+') — belum ada di data sales dashboard'}">✓ Sudah member ${esc(r.code||m.code)}</span>`:r.svy?`<span class="tag ${r.svy.activated?'good':'warn'}" data-tip="${esc(r.svy.name)}">${r.svy.activated?'✓ Sudah ambil kartu':r.svy.pending?'Ada di Project 2 · belum aktivasi':'Ada di master survey'}</span>`:'<span class="tag neu">Belum jadi member</span>'}
-  ${r.sv?`<div class="mut small">Surveyor: ${esc(title(r.sv))}</div>`:''}`}
+  ${r.sv?`<div class="mut small">Surveyor: ${esc(title(r.sv))}</div>`:r.svAuto?`<span class="tag warn" data-tip="${esc(r.picHow||'')}">Surveyor belum di-set · PIC sementara</span>`:''}`}
 function svkLoc(r){const c=coordOf(r);
   return c?`<div class="pill-row"><a class="btn sm pri" href="${svkRoute(c)}" target="_blank" rel="noopener" data-tip="Rute Google Maps dari lokasi Anda sekarang ke toko ini">🧭 Rute dari lokasi saya</a><a class="btn sm" href="${gmapsPt(c)}" target="_blank" rel="noopener" data-tip="Lihat titik toko">${IC.pin} Titik</a></div><div class="mut small clamp">${esc(svkAddr(r))}</div>`
    :r.addr?`<a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(svkAddr(r))}" target="_blank" rel="noopener">${IC.pin} Cari alamat</a><div class="mut small">belum ada titik</div>`:'<span class="mut">Belum ada titik</span>'}
 function svkStats(rows){const n=rows.length||1;const dr=(D.M.svk&&D.M.svk.drop)||{mem:[],dup:[],nosv:[],far:[]};const mem=dr.mem.length,p3=rows.filter(r=>r.svy).length,ft=rows.filter(r=>r.foto).length,vis=rows.filter(r=>visitOf(r)).length;const nb=rows.filter(r=>buyOf(r)).length;
   const kota=countBy(rows,r=>r.city||'-');const st=countBy(rows,statusOf);
   const k=kpiCard({l:'Toko disurvey (apps Klik)',v:fmtN(rows.length),note:Object.entries(kota).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${fmtN(v)} ${esc(k)}`).join(' · '),accent:'red'})
-   +kpiCard({l:'Dikeluarkan: sudah member',v:fmtN(mem),note:`${fmtN((dr.far||[]).length)} di luar ${SVK_KM} km dari IGR · ${fmtN(dr.dup.length)} duplikat · ${fmtN(dr.nosv.length)} tanpa surveyor · ${fmtN(p3)} ada di Project 2 · ${fmtN(vis)} sudah dikunjungi (RKM) · ${fmtN(ft)} punya foto · ${fmtN(nb)} sudah belanja`});
+   +kpiCard({l:'Dikeluarkan: sudah member',v:fmtN(mem),note:`${fmtN((dr.far||[]).length)} di luar ${SVK_KM} km dari IGR · ${fmtN(dr.dup.length)} duplikat · ${fmtN(dr.nosv.length)} belum ada surveyor (PIC sementara per kelurahan) · ${fmtN(p3)} ada di Project 2 · ${fmtN(vis)} sudah dikunjungi (RKM) · ${fmtN(ft)} punya foto · ${fmtN(nb)} sudah belanja`});
   return`<div class="grid g4 mt">${k}<div class="card span2"><div class="lbl">Progress follow-up · klik untuk filter</div>${hbars(FU_ST.filter(s=>st[s]).map(s=>({k:s,l:s,v:st[s],c:FU_COL[FU_CLS[s]],vl:`${st[s]} · ${pct(st[s]/n,0)}`})),{max:n,act:'pfu'})}</div></div>`}

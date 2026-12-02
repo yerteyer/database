@@ -167,7 +167,11 @@ const HEDGE_RE=/sepertinya|kayaknya|kelihatannya|mungkin|belum|masih|ragu|nanti|
 function fixTolak(r){if(!r||!/AKTIVASI/.test(U(r.type)))return false;
   return String(r.notes||'').split(/[.!?\n;()]+/).some(t=>TOLAK_RE.test(t)&&!HEDGE_RE.test(t))}
 function lastAktivasi(e){const x=visitIdx();const c=U(e.code);const l=(c&&okCode(c)?x.byCode[c]:x.byName[ownKey(e.name)])||[];for(let i=l.length-1;i>=0;i--)if(/AKTIVASI/.test(U(l[i].type)))return l[i];return null}
-const picOf=e=>U(fuOf(e.id).pic||e.pic||(e.code&&lastRkm(e.code)?.pic)||'');
+/* Member P3, P4, P5, P7 yang titiknya di luar 15 km dari IGR Pekanbaru → PIC ADMIN (dihubungi lewat WA, tidak dikunjungi).
+   Berlaku juga bila sebelumnya sudah ada PIC manual (riwayat status & catatan tetap). Tanpa titik → tetap PIC (dicari saat kunjungan). */
+const ADMIN='ADMIN';
+function admKmOf(e){if(!e||!e.admScope)return 0;const c=coordOf(e);if(!c)return 0;const k=kmFrom(IGR_PKU,c);return k>SVK_KM?k:0}
+const picOf=e=>admKmOf(e)?ADMIN:U(fuOf(e.id).pic||e.pic||(e.code&&lastRkm(e.code)?.pic)||'');
 const coordOf=e=>parseCoord(fuOf(e.id).coord)||e.coord||null;
 const phoneOf=e=>phone62(fuOf(e.id).phone)||e.phone||'';
 function statusOf(e){const f=fuOf(e.id);if(f.status)return f.status;if(e.src==='SLP'&&e.back)return'Berhasil';if(e.src==='LMS'&&e.eligible)return'Berhasil';if(e.src==='MAP'&&e.cat==='BERHASIL')return'Berhasil';return'Belum dihubungi'}
@@ -222,6 +226,7 @@ function buildProjects(){
   D.M.ktr=parseKlikTurun(raw.klikturun);D.M.ktr.rows.forEach(e=>{D.M.byId[e.id]=e;tag(e.id,'Klik · turun Sep→Okt')});
   D.M.svk=parseSvk(raw.svklik);svkLink(D.M.svk.rows);svkClean(D.M.svk);D.M.svk.rows.forEach(e=>{D.M.byId[e.id]=e;tag(e.id,'Survey apps Klik')});
   D.M.kecil=buildKecil();D.M.kecil.forEach(e=>tag(e.id,'Klik · toko kecil'));
+  [...D.M.svy.rows,...D.M.slp.rows,...((D.M.ktr&&D.M.ktr.rows)||[]),...D.M.kecil,...D.M.lms.rows,...D.M.svk.rows].forEach(e=>{e.admScope=1});
   const pics=new Set();D.rkm.forEach(r=>r.pic&&pics.add(U(r.pic)));Object.values(D.M.byId).forEach(e=>e.pic&&pics.add(e.pic));Object.values(S.fu).forEach(f=>f&&f.pic&&pics.add(U(f.pic)));D.M.pics=[...pics].filter(Boolean).sort();
 }
 /* ===== Project Klik · toko kecil: semua sumber (hasil mapping, ACC survey toko kecil, RKM apa pun yang menyebut toko sepi / modal kurang / belanja sedikit).
@@ -253,6 +258,11 @@ function buildKecil(){D.M.klikVis=new Set([...(PICX?PICX.a.filter(a=>a.g==='KLIK
   for(const [k,r] of Object.entries(last)){let e=null;if(k[0]==='c'){const m=D.byCode[k.slice(2)];if(m)e=D.M.byId[m.id]||memEnt(m)}else e=svyBy[k.slice(2)]||null;
     if(e)add(e,'RKM '+title(String(r.type||'').toLowerCase()),rkmBrief(r),toDate(r.date))}
   return[...out.values()]}
+/* gabungan member luar 15 km dari P3, P4, P5, P7 (satu baris per member; asal project dicatat di admProj) */
+function admRows(){const by=new Map();const add=(e,l)=>{if(!admKmOf(e))return;let w=by.get(e.id);if(!w){w=e;w.admProj=[];by.set(e.id,w)}if(!w.admProj.includes(l))w.admProj.push(l)};
+  projRows('svy').forEach(e=>add(e,'P3 ACC belum aktivasi'));D.M.slp.rows.forEach(e=>add(e,'P4 Klik · belum belanja'));((D.M.ktr&&D.M.ktr.rows)||[]).forEach(e=>add(e,'P4 Klik · turun Sep→Okt'));
+  D.M.kecil.forEach(e=>add(e,'P4 Klik · toko kecil'));D.M.lms.rows.forEach(e=>add(e,'P5 Loyalty MM Sleepers'));D.M.svk.rows.forEach(e=>add(e,'P7 Survey apps Klik'));
+  return[...by.values()]}
 const PROJ={
   loy:{n:'Project 1',t:'Loyalty Targetan Member Merah Nov 2026',d:'Member pareto · target sales non-rokok November',seg:true},
   map:{n:'Project 2',t:'Mapping Get Member · Air Dingin & Air Putih',d:'Hasil kunjungan surveyor 2 wilayah',seg:true},
@@ -261,6 +271,8 @@ const PROJ={
   lms:{n:'Project 5',t:'Loyalty MM Sleepers',get d(){return`Promo ${LMS.range} · ≥ Rp1 jt = 10.000 poin${LMS.levels.length?' · ≥ Rp10 jt = iKupon':''}`},seg:true},
   zb:{n:'Project 6',t:'Undangan Zumba × Salonpas',d:'Minggu 29 Nov 2026 · belanja Salonpas ≥ Rp50 rb · admin',seg:false},
   svk:{n:'Project 7',t:'Survey dari Apps Klik',d:'Toko hasil survey aplikasi Klik · foto toko · PIC = surveyor',seg:true},
+  adm:{n:'Admin',t:'Luar 15 km · via WA',d:'Member P3, P4, P5, P7 di luar 15 km dari IGR · dihubungi admin',seg:false},
 };
 function projRows(p,o={}){if(p==='loy')return D.M.loy.members;if(p==='map')return D.M.map.rows.filter(r=>r.wil);if(p==='svy')return D.M.svy.rows.filter(r=>r.pending);if(p==='lms')return D.M.lms.rows;if(p==='zb')return(D.M.zb&&D.M.zb.rows)||[];if(p==='svk')return(D.M.svk&&D.M.svk.rows)||[];
+  if(p==='adm')return admRows();
   if(p==='klik'){const s=o.sub||'slp';return s==='slp'?D.M.slp.rows:s==='turun'?((D.M.ktr&&D.M.ktr.rows)||[]):(D.M.kecil||[])}return[]}

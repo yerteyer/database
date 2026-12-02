@@ -79,6 +79,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
   case'pvis':{const f=F('project');f.vis=v||'';f.page=0;S.sel.clear();rerender();break}
   case'pzst':{const f=F('project');f.zst=f.zst===k?'':k;f.page=0;rerender();break}
   case'zb-queue':zbQueue();break;
+  case'adm-queue':admQueue();break;
   case'zb-evt':if(isOwner())zbEvtModal();break;
   case'svk-foto':svkView(k);break;
   case'pfu':{const f=F('project');f.st=f.st===k?'':k;f.page=0;rerender();break}

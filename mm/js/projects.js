@@ -171,7 +171,9 @@ function lastAktivasi(e){const x=visitIdx();const c=U(e.code);const l=(c&&okCode
    Berlaku juga bila sebelumnya sudah ada PIC manual (riwayat status & catatan tetap). Tanpa titik → tetap PIC (dicari saat kunjungan). */
 const ADMIN='ADMIN';
 function admKmOf(e){if(!e||!e.admScope)return 0;const c=coordOf(e);if(!c)return 0;const k=kmFrom(IGR_PKU,c);return k>SVK_KM?k:0}
-const picOf=e=>admKmOf(e)?ADMIN:U(fuOf(e.id).pic||e.pic||(e.code&&lastRkm(e.code)?.pic)||'');
+/* Project Klik hanya 3 PIC: Jonny & Welly tetap; member yang dipegang advisor lain → Ahmad (permintaan pengguna 2 Des) */
+const KLIK_PICS=new Set(['JONI','WELLY','AHMAD']);
+const picOf=e=>{if(admKmOf(e))return ADMIN;const p=U(fuOf(e.id).pic||e.pic||(e.code&&lastRkm(e.code)?.pic)||'');return e.klikProj&&!KLIK_PICS.has(p)?'AHMAD':p};
 const coordOf=e=>parseCoord(fuOf(e.id).coord)||e.coord||null;
 const phoneOf=e=>phone62(fuOf(e.id).phone)||e.phone||'';
 function statusOf(e){const f=fuOf(e.id);if(f.status)return f.status;if(e.src==='SLP'&&e.back)return'Berhasil';if(e.src==='LMS'&&e.eligible)return'Berhasil';if(e.src==='MAP'&&e.cat==='BERHASIL')return'Berhasil';return'Belum dihubungi'}
@@ -180,7 +182,7 @@ function statusOf(e){const f=fuOf(e.id);if(f.status)return f.status;if(e.src==='
    Toko dicocokkan ke member lewat: kode member → No HP sama → nama lengkap (pemilik + toko) persis → nama pemilik sama dengan
    member BARU (daftar ≥ 7 hari sebelum tgl survey/daftar, atau kode baru dari file sales) dan hanya bila calonnya tepat satu.
    Dihitung "sudah belanja" bila tanggal belanja terakhir ≥ acuan: P2 tgl survey · P3 tgl daftar · P5 awal promo bulan aktif (3 Nov / 2 Des) · P7 1 Okt. */
-const BUY_SRC={MAP:'Project 2',SVY:'Project 3',LMS:'Project 5',SVK:'Project 7'};
+const BUY_SRC={MAP:'Project 1',SVY:'Project 2',LMS:'Project 4',SVK:'Project 5'};
 let _bix=null;
 function buyIdx(){if(_bix&&_bix.n===D.mem.length)return _bix;const ph={},full={},own={};
   for(const m of D.mem){const p=phone62(m.phone||m.phoneRaw);if(p)(ph[p]=ph[p]||[]).push(m);const f=nmKey(m.name);if(f.length>=5)(full[f]=full[f]||[]).push(m);const o=ownKey(m.name);if(o.length>=5)(own[o]=own[o]||[]).push(m)}
@@ -227,6 +229,7 @@ function buildProjects(){
   D.M.svk=parseSvk(raw.svklik);svkLink(D.M.svk.rows);svkClean(D.M.svk);D.M.svk.rows.forEach(e=>{D.M.byId[e.id]=e;tag(e.id,'Survey apps Klik')});
   D.M.kecil=buildKecil();D.M.kecil.forEach(e=>tag(e.id,'Klik · toko kecil'));
   [...D.M.svy.rows,...D.M.slp.rows,...((D.M.ktr&&D.M.ktr.rows)||[]),...D.M.kecil,...D.M.lms.rows,...D.M.svk.rows].forEach(e=>{e.admScope=1});
+  [...D.M.slp.rows,...((D.M.ktr&&D.M.ktr.rows)||[]),...D.M.kecil].forEach(e=>{e.klikProj=1});
   const pics=new Set();D.rkm.forEach(r=>r.pic&&pics.add(U(r.pic)));Object.values(D.M.byId).forEach(e=>e.pic&&pics.add(e.pic));Object.values(S.fu).forEach(f=>f&&f.pic&&pics.add(U(f.pic)));D.M.pics=[...pics].filter(Boolean).sort();
 }
 /* ===== Project Klik · toko kecil: semua sumber (hasil mapping, ACC survey toko kecil, RKM apa pun yang menyebut toko sepi / modal kurang / belanja sedikit).
@@ -260,18 +263,17 @@ function buildKecil(){D.M.klikVis=new Set([...(PICX?PICX.a.filter(a=>a.g==='KLIK
   return[...out.values()]}
 /* gabungan member luar 15 km dari P3, P4, P5, P7 (satu baris per member; asal project dicatat di admProj) */
 function admRows(){const by=new Map();const add=(e,l)=>{if(!admKmOf(e))return;let w=by.get(e.id);if(!w){w=e;w.admProj=[];by.set(e.id,w)}if(!w.admProj.includes(l))w.admProj.push(l)};
-  projRows('svy').forEach(e=>add(e,'P3 ACC belum aktivasi'));D.M.slp.rows.forEach(e=>add(e,'P4 Klik · belum belanja'));((D.M.ktr&&D.M.ktr.rows)||[]).forEach(e=>add(e,'P4 Klik · turun Sep→Okt'));
-  D.M.kecil.forEach(e=>add(e,'P4 Klik · toko kecil'));D.M.lms.rows.forEach(e=>add(e,'P5 Loyalty MM Sleepers'));D.M.svk.rows.forEach(e=>add(e,'P7 Survey apps Klik'));
+  projRows('svy').forEach(e=>add(e,'P2 ACC belum aktivasi'));D.M.slp.rows.forEach(e=>add(e,'P3 Klik · belum belanja'));((D.M.ktr&&D.M.ktr.rows)||[]).forEach(e=>add(e,'P3 Klik · turun Sep→Okt'));
+  D.M.kecil.forEach(e=>add(e,'P3 Klik · toko kecil'));D.M.lms.rows.forEach(e=>add(e,'P4 Loyalty MM Sleepers'));D.M.svk.rows.forEach(e=>add(e,'P5 Survey apps Klik'));
   return[...by.values()]}
+/* Project 1 (Loyalty Targetan) & 6 (Zumba) dihapus dari menu 2 Des 2026; urutan baru 1–5 */
 const PROJ={
-  loy:{n:'Project 1',t:'Loyalty Targetan Member Merah Nov 2026',d:'Member pareto · target sales non-rokok November',seg:true},
-  map:{n:'Project 2',t:'Mapping Get Member · Air Dingin & Air Putih',d:'Hasil kunjungan surveyor 2 wilayah',seg:true},
-  svy:{n:'Project 3',t:'ACC Survey, Belum Aktivasi',d:'Pendaftar disetujui, kartu belum diambil',seg:true},
-  klik:{n:'Project 4',t:'Project Klik',d:'Belum belanja sejak 1 Okt · belanja turun Sep→Okt · semua toko kecil',seg:false},
-  lms:{n:'Project 5',t:'Loyalty MM Sleepers',get d(){return`Promo ${LMS.range} · ≥ Rp1 jt = 10.000 poin${LMS.levels.length?' · ≥ Rp10 jt = iKupon':''}`},seg:true},
-  zb:{n:'Project 6',t:'Undangan Zumba × Salonpas',d:'Minggu 29 Nov 2026 · belanja Salonpas ≥ Rp50 rb · admin',seg:false},
-  svk:{n:'Project 7',t:'Survey dari Apps Klik',d:'Toko hasil survey aplikasi Klik · foto toko · PIC = surveyor',seg:true},
-  adm:{n:'Admin',t:'Luar 15 km · via WA',d:'Member P3, P4, P5, P7 di luar 15 km dari IGR · dihubungi admin',seg:false},
+  map:{n:'Project 1',t:'Mapping Get Member',d:'Air Dingin & Air Putih',seg:true},
+  svy:{n:'Project 2',t:'ACC Survey, Belum Aktivasi',d:'Kartu belum diambil',seg:true},
+  klik:{n:'Project 3',t:'Project Klik',d:'Sleeper · turun · toko kecil',seg:false},
+  lms:{n:'Project 4',t:'Loyalty MM Sleepers',get d(){return`Promo ${LMS.range}`},seg:true},
+  svk:{n:'Project 5',t:'Survey Apps Klik',d:'PIC = surveyor',seg:true},
+  adm:{n:'Admin',t:'Luar 15 km',d:'Dihubungi lewat WA',seg:false},
 };
 function projRows(p,o={}){if(p==='loy')return D.M.loy.members;if(p==='map')return D.M.map.rows.filter(r=>r.wil);if(p==='svy')return D.M.svy.rows.filter(r=>r.pending);if(p==='lms')return D.M.lms.rows;if(p==='zb')return(D.M.zb&&D.M.zb.rows)||[];if(p==='svk')return(D.M.svk&&D.M.svk.rows)||[];
   if(p==='adm')return admRows();

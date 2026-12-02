@@ -200,19 +200,30 @@ function buyOf(e){if(!e||!BUY_SRC[e.src])return null;const k=D.G;if(e._buy&&e._b
   e._buy={k,n:D.mem.length,s:D.salesVer,v};return v}
 const buyTxt=v=>v?`Sudah belanja ${fmtDs(v.date)} · ${v.code}`:'';
 function buyTag(e){const v=buyOf(e);if(!v)return'';return`<div><span class="tag good" data-tip="Dari data sales terbaru: belanja terakhir ${esc(fmtD(v.date))} (${esc(periodLabel(D.periods.length-1,true))}: ${esc(fmtS(v.gross))} · ${v.struk} struk). Dicocokkan lewat ${esc(v.how)}: ${esc(v.code)} · ${esc(v.m.name)}">🛒 ${esc(buyTxt(v))}</span></div>`}
-/* Project 7 hanya berisi toko yang (permintaan pengguna 28 Nov):
+/* Project 5 (dulu 7) hanya berisi toko yang (permintaan pengguna 28 Nov, diperbarui 2 Des):
    · BELUM jadi member — kode member ada di CMS, atau No HP / nama toko cocok dengan member di data dashboard
-   · sudah ada surveyornya
+   · sudah ada surveyornya, ATAU belum (PIC sementara per kelurahan; daftarnya dikirim ke pengguna untuk di-set di CMS)
    · tidak dobel — No HP sama, atau nama pemilik + nama toko sama → survey terbaru yang disimpan
    · dalam radius 15 km dari Indogrosir Pekanbaru (titik kosong / tidak masuk akal ikut dikeluarkan) */
 const IGR_PKU={lat:0.4517210418422283,lng:101.41764256864913},SVK_KM=15;
 function kmFrom(a,b){const R=6371,t=x=>x*Math.PI/180;const dl=t(b.lat-a.lat),dg=t(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 function svkClean(o){const all=o.rows;const memOf=e=>e.code||(e.m&&e.m.code)||((typeof buyMem==='function'&&buyMem(e))||{}).m?.code||'';
+  /* calon tanpa surveyor → PIC sementara = PIC yang paling sering kunjungan RKM di kelurahannya (fallback kecamatan) — permintaan pengguna 2 Des */
+  const nk=x=>U(x||'').replace(/[^A-Z]/g,'');const kel={},kec={};
+  (D.rkm||[]).forEach(r=>{const m=D.byCode[U(r.code)];if(!m||!r.pic)return;const pc=U(r.pic);[[kel,nk(m.vil)],[kec,nk(m.dist)]].forEach(([t,k])=>{if(!k)return;const c=t[k]=t[k]||{};c[pc]=(c[pc]||0)+1})});
+  /* hanya PIC yang terdaftar sebagai surveyor di CMS (supaya bisa di-set di CMS) */const SVP=new Set(all.filter(e=>e.sv&&e.pic).map(e=>e.pic));const okP=k=>!SVP.size||SVP.has(k);
+  const top=c=>{const t=c&&Object.entries(c).filter(([k])=>okP(k)).sort((x,y)=>y[1]-x[1])[0];return t?t[0]:''};
   const mem=[],nosv=[],far=[],dup=[];let rest=[];
   all.forEach(e=>{const c=memOf(e);const co=e.coord;e.km=co?kmFrom(IGR_PKU,co):null;
-    if(c){e.memCode=c;mem.push(e)}else if(!e.sv)nosv.push(e);else if(e.km==null||e.km>SVK_KM)far.push(e);else rest.push(e)});
-  rest.sort((a,b)=>(+b.noSurvey||0)-(+a.noSurvey||0));const seen=new Set();
+    if(c){e.memCode=c;mem.push(e)}else if(e.km==null||e.km>SVK_KM)far.push(e);else rest.push(e)});
+  rest.sort((a,b)=>(!!b.sv-!!a.sv)||(+b.noSurvey||0)-(+a.noSurvey||0));const seen=new Set();
   rest=rest.filter(e=>{const ks=[e.phone&&'p:'+e.phone,e.owner&&e.toko&&'n:'+nmKey(e.owner)+'|'+nmKey(e.toko)].filter(Boolean);if(ks.some(x=>seen.has(x))){dup.push(e);return false}ks.forEach(x=>seen.add(x));return true});
+  rest.forEach(e=>{if(e.sv)return;const pk=top(kel[nk(e.kel)]),pc=pk?'':top(kec[nk(e.kec)]);e.svAuto=1;e.pic=pk||pc;
+    e.picHow=pk?'PIC RKM terbanyak di kelurahan '+e.kel:pc?'PIC RKM terbanyak di kecamatan '+e.kec:'';
+    if(!e.pic&&e.coord){let best=null,bd=1e9;(D.rkm||[]).forEach(r=>{const m=D.byCode[U(r.code)];if(!m||!m.coord||!r.pic||!okP(U(r.pic)))return;const d=kmFrom(e.coord,m.coord);if(d<bd){bd=d;best=r}});
+      if(best){e.pic=U(best.pic);e.picHow='PIC RKM terdekat ('+bd.toFixed(1).replace('.',',')+' km)'}}
+    nosv.push(e)});
+  rest.sort((a,b)=>((b.tgl||0)-(a.tgl||0))||(+b.noSurvey||0)-(+a.noSurvey||0));
   o.rows=rest;o.drop={mem,nosv,far,dup,total:all.length}}
 function memEnt(m){return{id:m.id,src:'MEM',code:m.code,name:m.name,m,coord:m.coord,phone:m.phone,kel:title(m.vil),kec:title(m.dist),addr:m.addr,seg:m.seg,sub:m.sub}}
 function entOf(id){if(!id)return null;if(D.M.byId&&D.M.byId[id])return D.M.byId[id];if(id.startsWith('M-')){const m=D.mem.find(x=>x.id===id);return m?memEnt(m):null}return null}

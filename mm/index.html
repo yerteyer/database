@@ -45,7 +45,7 @@ main{padding:22px 26px 60px;max-width:1500px;width:100%}
 .eyebrow{font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--ink-3);font-weight:700}.eyebrow.red{color:var(--red)}
 .migr{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 14px;border-radius:999px;font-size:12.5px;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(440px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-.g5{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.kpi-b{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;color:inherit;font:inherit}.kpi-b b{font-size:22px}.kpi-b.on{box-shadow:0 0 0 2px var(--red,#d03b3b) inset}.pic-row{display:grid;grid-template-columns:110px 1fr 140px;gap:8px;align-items:center;font-size:12.5px;margin:6px 0}.pic-bar{position:relative;height:12px;background:var(--s3);border-radius:6px}.pic-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}.pic-bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}.pic-row .lnk{color:var(--ink);text-align:left}
+.g5{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.kpi-b{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;color:inherit;font:inherit}.kpi-b b{font-size:22px}.kpi-b.on{box-shadow:0 0 0 2px var(--red,#d03b3b) inset}.pic-row{display:grid;grid-template-columns:110px 1fr 140px;gap:8px;align-items:center;font-size:12.5px;margin:6px 0}.pic-bar{position:relative;height:12px;background:var(--s3);border-radius:6px}.pic-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}.pic-bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}.pic-row .lnk{color:var(--ink);text-align:left}
 .sync-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
 .g21{grid-template-columns:minmax(0,2fr) minmax(300px,1fr)}.g31{grid-template-columns:minmax(0,3fr) minmax(260px,1fr);align-items:start}.g11{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
 .mt{margin-top:16px}.mt-s{margin-top:8px}.span2{grid-column:span 2}
@@ -191,24 +191,26 @@ select.fu-good{background:#e7f6e7}select.fu-warn{background:#fff8e6}select.fu-se
 @media (max-width:900px),(pointer:coarse){.top{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface)}*{scroll-behavior:auto}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .zb-st{min-width:150px}
+.p6-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}.p6-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow)}.p6-card.nf{border-color:#f3c5cc}.p6-h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.p6-h b{font-size:13.5px;line-height:1.3}.p6-igr{color:var(--ink-2);background:var(--s2);border-radius:8px;padding:6px 8px}.p6-in{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}.p6-in.one{grid-template-columns:1fr}.p6-in.one .p6i{font-size:18px;padding:10px 12px}.p6f{display:flex;flex-direction:column;gap:3px;min-width:0}.p6fl{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:var(--ink-2)}.p6i{width:100%;border:1px solid var(--line-2);border-radius:8px;padding:7px 8px;text-align:right;font-weight:700;font-size:15px;background:var(--surface)}.p6i:focus{outline:2px solid var(--navy-2);outline-offset:0}.p6f small{font-size:11px;min-height:14px}.p6cam{border:1px solid var(--line);background:var(--surface);border-radius:7px;font-size:12px;padding:1px 6px;cursor:pointer}.p6cam.on{background:#e7f6e7;border-color:#9fd59f}.p6cam[data-off]{opacity:.4}.p6-r{display:flex;flex-direction:column;gap:4px;font-size:12.5px;border-top:1px dashed var(--line);padding-top:8px}@media (max-width:600px){.p6-grid{grid-template-columns:1fr}}
 .svk-f{position:relative;display:block;width:132px;height:96px;border-radius:10px;overflow:hidden;background:var(--s3);border:1px solid var(--line);padding:0;cursor:zoom-in}.svk-n{position:absolute;right:6px;bottom:6px;background:rgba(16,35,63,.8);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px}.svk-v img{display:block;width:100%;max-height:72vh;object-fit:contain;border-radius:12px;background:#111;margin-bottom:10px}.svk-f img{width:100%;height:100%;object-fit:cover;display:block}.svk-no{display:none;position:absolute;inset:0;padding:8px;font-size:11.5px;line-height:1.3;color:var(--ink-2);text-align:center;place-content:center}.svk-f.err img{display:none}.svk-f.err .svk-no{display:grid}
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script src="js/core.js?v=mx5rizyf" defer></script><script src="js/store.js?v=mx5rizyf" defer></script>
-<script src="js/charts.js?v=mx5rizyf" defer></script>
-<script src="js/map.js?v=mx5rizyf" defer></script>
-<script src="js/projects.js?v=mx5rizyf" defer></script>
-<script src="js/zumba.js?v=mx5rizyf" defer></script>
-<script src="js/svklik.js?v=mx5rizyf" defer></script>
-<script src="js/picmap.js?v=mx5rizyf" defer></script>
-<script src="js/views1.js?v=mx5rizyf" defer></script>
-<script src="js/views2.js?v=mx5rizyf" defer></script>
-<script src="js/export.js?v=mx5rizyf" defer></script>
-<script src="js/forms.js?v=mx5rizyf" defer></script>
-<script src="js/drive.js?v=mx5rizyf" defer></script>
-<script src="js/importer.js?v=mx5rizyf" defer></script><script src="js/sync.js?v=mx5rizyf" defer></script><script src="js/dbx.js?v=mx5rizyf" defer></script>
-<script src="js/main.js?v=mx5rizyf" defer></script>
+<script src="js/core.js?v=mx614qv0" defer></script><script src="js/store.js?v=mx614qv0" defer></script>
+<script src="js/charts.js?v=mx614qv0" defer></script>
+<script src="js/map.js?v=mx614qv0" defer></script>
+<script src="js/projects.js?v=mx614qv0" defer></script>
+<script src="js/zumba.js?v=mx614qv0" defer></script>
+<script src="js/svklik.js?v=mx614qv0" defer></script>
+<script src="js/seasonal.js?v=mx614qv0" defer></script>
+<script src="js/picmap.js?v=mx614qv0" defer></script>
+<script src="js/views1.js?v=mx614qv0" defer></script>
+<script src="js/views2.js?v=mx614qv0" defer></script>
+<script src="js/export.js?v=mx614qv0" defer></script>
+<script src="js/forms.js?v=mx614qv0" defer></script>
+<script src="js/drive.js?v=mx614qv0" defer></script>
+<script src="js/importer.js?v=mx614qv0" defer></script><script src="js/sync.js?v=mx614qv0" defer></script><script src="js/dbx.js?v=mx614qv0" defer></script>
+<script src="js/main.js?v=mx614qv0" defer></script>
 </body>
 </html>

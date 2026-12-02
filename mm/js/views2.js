@@ -103,7 +103,8 @@ function vProject(){const f=F('project');let P=f.p||'map';if(!PROJ[P])P=f.p='map
   const picT=countBy(PK.filter(k=>k!=='adm').flatMap(k=>all[k].map(r=>picOf(r)||NO_PIC)),x=>x);
   let h=pageHead('Project member merah','','');
   h+=`<div class="pic-bar-h"><span class="lbl">PIC</span><div class="seg-t">${[['','Semua'],...Object.keys(picT).filter(k=>k!==NO_PIC).sort((x,y)=>picLbl(x).localeCompare(picLbl(y))).map(k=>[k,picLbl(k)]),...(picT[NO_PIC]?[[NO_PIC,'Tanpa PIC']]:[])].map(([k,l])=>`<button class="${fp===k?'on':''}" data-act="ppic" data-k="${esc(k)}">${esc(l)}${k?` <b>${fmtN(picT[k])}</b>`:''}</button>`).join('')}</div></div>`;
-  h+=`<div class="proj-nav mt-s">${PK.map(k=>{const v=PROJ[k],c=mine(all[k]).length;return`<button class="proj-card ${P===k?'on':''}" data-act="proj" data-k="${k}"${fp&&!c?' style="opacity:.45"':''}><span class="eyebrow red">${v.n}</span><span class="pt">${v.t}</span><span class="pc">${fmtN(c)}</span><span class="pd">${fp?'tugas '+esc(fp===NO_PIC?'tanpa PIC':picLbl(fp)):v.d}</span></button>`}).join('')}</div>`;
+  h+=`<div class="proj-nav mt-s">${PK.map(k=>{const v=PROJ[k],c=k==='p6'?p6Count():mine(all[k]).length;return`<button class="proj-card ${P===k?'on':''}" data-act="proj" data-k="${k}"${fp&&!c&&k!=='p6'?' style="opacity:.45"':''}><span class="eyebrow red">${v.n}</span><span class="pt">${v.t}</span><span class="pc">${c==null?'…':fmtN(c)}</span><span class="pd">${fp&&k!=='p6'?'tugas '+esc(fp===NO_PIC?'tanpa PIC':picLbl(fp)):v.d}</span></button>`}).join('')}</div>`;
+  if(P==='p6')return h+p6View();
   let base;if(P==='klik'){base=projRows('klik',{sub});}else base=projRows(P);
   const segC=countBy(base,segOf);
   h+=`<div class="fbar mt">`;
@@ -248,6 +249,10 @@ const DS_INFO={
   zumba:{l:'Undangan Zumba × Salonpas',f:'Sekali / bila daftar bertambah',w:'Nama file berisi ZUMBA atau SALONPAS (kolom MEMBER, NAMA MEMBER, ALAMAT, NO HP, KOORDINAT).',dl:'– (project dihapus)'},
   master:{l:'Database member (pemetaan member merah)',f:'Saat ada member baru / perubahan profil',w:'File "DATABASE MEMBER MERAH …" / Pemetaan (kode, nama, sub outlet, alamat, kelurahan, kecamatan, No HP, koordinat). Kolom dicocokkan di layar periksa sebelum disimpan.',dl:'Database, Wilayah, Penurunan, semua project'},
   picmap:{l:'Pembagian member per advisor (PIC)',f:'Saat pembagian berubah',w:'Excel satu sheet per advisor (baris 2 "Wilayah: …", kolom MEMBER, KELURAHAN, KOORDINAT). Kode member → advisor; titik tanpa kode (ACC survey, mapping) → advisor member terdekat di kelompok Reguler / Khusus 5A / Klik.',dl:'PIC semua project kecuali Loyalty Targetan'},
+  p6stok:{l:'Stok01_IGR (survey harga seasonal)',f:'Sebelum tim survey / saat harga & acost berubah',w:'Export Stok01_IGR apa adanya (kolom PLUIGR, Deskripsi, Frac, Acost, Hrg Jual, Hrg Promo, Stok, PPN). Acost incl PPN 11% dihitung otomatis.',dl:'Project 6'},
+  p6pop:{l:'Bahan_POP_MM (survey harga seasonal)',f:'Sebelum tim survey / saat promo berubah',w:'Export Bahan_POP_MM apa adanya (kolom Plu MM, Desk, Hrg_Normal, Hrg_Promo, Harga_MM, CBMM, NetMM).',dl:'Project 6'},
+  p6list:{l:'Daftar PLU survey seasonal',f:'Saat daftar item berganti',w:'File SURVEY_HARGA_SEASONAL (sheet SURVEI kolom PLU; DATA_STOK & DATA_POP ikut terbaca bila ada). Tim juga bisa menambah PLU dari Project 6.',dl:'Project 6'},
+  p6cfg:{l:'Putaran survey seasonal',f:'Tombol "Mulai putaran baru" di Project 6',w:'Diatur dari Project 6.',dl:'Project 6'},
   survey:{l:'Master pendaftaran (ACC survey)',f:'Harian',w:'Kolom SUDAH AMBIL (TGL, NO.MEMBER). NIK dibuang otomatis.',dl:'Project 2'},
 };
 const upLogHtml=()=>S.upLog.slice(0,12).map(l=>`<div class="${l.cls}">${esc(l.t)}${l.imp?` <button class="btn sm" data-act="imp-map" data-k="${l.imp}">Periksa kolom</button>`:''}</div>`).join('');

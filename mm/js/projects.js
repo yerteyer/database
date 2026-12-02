@@ -284,6 +284,7 @@ const PROJ={
   klik:{n:'Project 3',t:'Project Klik',d:'Sleeper · turun · toko kecil',seg:false},
   lms:{n:'Project 4',t:'Loyalty MM Sleepers',get d(){return`Promo ${LMS.range}`},seg:true},
   svk:{n:'Project 5',t:'Survey Apps Klik',d:'PIC = surveyor',seg:true},
+  p6:{n:'Project 6',t:'Survey Harga Seasonal',d:'Harga kompetitor · semua mengisi',seg:false},
   adm:{n:'Admin',t:'Luar 15 km',d:'Dihubungi lewat WA',seg:false},
 };
 function projRows(p,o={}){if(p==='loy')return D.M.loy.members;if(p==='map')return D.M.map.rows.filter(r=>r.wil);if(p==='svy')return D.M.svy.rows.filter(r=>r.pending);if(p==='lms')return D.M.lms.rows;if(p==='zb')return(D.M.zb&&D.M.zb.rows)||[];if(p==='svk')return(D.M.svk&&D.M.svk.rows)||[];

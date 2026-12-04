@@ -149,8 +149,11 @@ async function p6FotoUp(plu,c,file){if(!window.__STANDALONE||!FU_REMOTE.url){toa
   catch(e){toast('Foto gagal: '+(e.message||e),5000)}}
 async function p6FotoGet(fid){if(P6.foto[fid])return P6.foto[fid];
   if(FU_REMOTE.url){const r=await fetch(FU_REMOTE.url+'?token='+FU_REMOTE.token+'&action=foto&fid='+encodeURIComponent(fid),{cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error||'gagal');P6.foto[fid]='data:'+(j.mime||'image/jpeg')+';base64,'+j.b64;return P6.foto[fid]}
-  /* dashboard claude.ai: salinan foto dari Drive disalin tiap jam ke database tim (koleksi p6foto) */
-  if(S.db){const d=await S.db.doc('p6foto/'+fid).get();if(d&&d.exists){const x=d.data()||{};if(x.b64){P6.foto[fid]='data:'+(x.mime||'image/jpeg')+';base64,'+x.b64;return P6.foto[fid]}}}
+  /* dashboard claude.ai: salinan foto dari Drive disalin tiap jam ke penyimpanan file artifact; database tim (koleksi p6foto) menyimpan tautannya */
+  if(S.db){const d=await S.db.doc('p6foto/'+fid).get();if(d&&d.exists){const x=d.data()||{};
+    if(typeof x.url==='string'&&x.url.startsWith('/_blob/')){const r=await fetch(x.url);if(!r.ok)throw new Error('foto '+r.status);const bl=await r.blob();
+      P6.foto[fid]=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(new Error('foto tidak terbaca'));fr.readAsDataURL(bl)});return P6.foto[fid]}
+    if(x.b64){P6.foto[fid]='data:'+(x.mime||'image/jpeg')+';base64,'+x.b64;return P6.foto[fid]}}}
   return null}
 function p6Pick(plu,c){const i=document.createElement('input');i.type='file';i.accept='image/*';/* tanpa capture: HP menawarkan kamera atau galeri (permintaan 4 Des) */i.onchange=()=>{if(i.files[0])p6FotoUp(plu,c,i.files[0])};i.click()}
 async function p6Foto(plu,c){const x=p6Row(plu).v[c];const nm=p6Nm(c);

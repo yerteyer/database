@@ -283,6 +283,12 @@ function admRows(){const by=new Map();const add=(e,l)=>{if(!admKmOf(e))return;le
   projRows('svy').forEach(e=>add(e,'P2 ACC belum aktivasi'));D.M.slp.rows.forEach(e=>add(e,'P3 Klik · belum belanja'));((D.M.ktr&&D.M.ktr.rows)||[]).forEach(e=>add(e,'P3 Klik · turun Sep→Okt'));
   D.M.kecil.forEach(e=>add(e,'P3 Klik · toko kecil'));D.M.lms.rows.forEach(e=>add(e,'P4 Loyalty MM Sleepers'));D.M.svk.rows.forEach(e=>add(e,'P5 Survey apps Klik'));
   return[...by.values()]}
+/* Poin IGR per member (file "data poin member di atas 200rb", 4 Des 2026): cocok lewat kode member, lalu No HP (poin sama untuk semua kode dengan No HP yang sama) */
+let POIN_IX=null;function poinIx(){const a=S.raw.poin&&S.raw.poin.sheets&&S.raw.poin.sheets.main;if(!a)return null;if(POIN_IX&&POIN_IX.a===a)return POIN_IX;const c={},p={};a.slice(1).forEach(r=>{const v=+r[2];if(!(v>0))return;if(r[0])c[U(r[0])]=v;const h=phone62(r[1]);if(h)p[h]=Math.max(p[h]||0,v)});return POIN_IX={a,c,p}}
+function poinOf(e){const x=poinIx();if(!x||!e)return null;const k=U(e.code||(e.m&&e.m.code)||e.memCode||'');if(k&&x.c[k]!=null)return x.c[k];const h=phone62((typeof phoneOf==='function'&&phoneOf(e))||e.phone||(e.m&&e.m.phone)||'');return h&&x.p[h]!=null?x.p[h]:null}
+/* poinTxt: angka poin; member (punya kode) yang tidak ada di file = "< 200rb"; non-member kosong */
+const poinTxt=e=>{const p=poinOf(e);return p!=null?p:(e&&(e.code||(e.m&&e.m.code)))?'< 200rb':''};
+const poinCell=e=>{const p=poinOf(e);return p!=null?`<b>${fmtN(p)}</b>`:(e.code||(e.m&&e.m.code))?'<span class="mut" data-tip="Tidak ada di data poin di atas 200rb">&lt; 200rb</span>':'<span class="mut">–</span>'};
 /* Project 1 (Loyalty Targetan) & 6 (Zumba) dihapus dari menu 2 Des 2026; urutan baru 1–5 */
 const PROJ={
   map:{n:'Project 1',t:'Mapping Get Member',d:'Air Dingin & Air Putih',seg:true},

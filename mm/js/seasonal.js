@@ -1,6 +1,6 @@
 'use strict';
 /* ===== Project 6 · Survey Harga Seasonal =====
-   Tim mengisi harga kompetitor per PLU (PCS; CTN boleh diisi langsung) + foto label harga.
+   Tim mengisi harga kompetitor per PLU per CTN (sejak 4 Des 2026; isian PCS lama tetap dihitung × frac) + foto label harga.
    Data IGR dari upload Stok01_IGR & Bahan_POP_MM (Update data, pemilik); rumus sama persis dengan file SURVEY_HARGA_SEASONAL:
    termurah, IGR MURAH/MAHAL, MENDUKUNG/TDK MENDUKUNG, selisih. PPN acost 11%.
    Isian per PLU × toko disimpan seperti follow-up (id "p6:<PLU>:<toko>"); tambah/hapus PLU: id "p6x:<PLU>".
@@ -72,10 +72,10 @@ function p6Sum(o){if(o.Y==null)return`<span class="mut">Belum ada harga pasar${o
   return`<span>Termurah <b>${p6rp(o.Y)}</b><span class="mut"> /ctn · ${esc(o.yc.map(p6Nm).join(', '))}</span></span>
    <span>${p6Tag(o.Z)} ${o.AA!=null?`<span class="mut">IGR − pasar</span> ${sg(o.AA)}`:''}</span>
    <span>${p6Tag(o.AB)} ${o.AC!=null?`<span class="mut">pasar − acost</span> <b class="${o.AC<0?'neg':'pos'}">${p6rp(o.AC).replace('Rp -','−Rp ')}</b>`:''}</span>`}
-function p6Hint(o,c){const x=o.v[c];if(x.ctnIn!=null)return`CTN ${p6rp(x.ctnIn)} (diisi langsung)`;if(x.ctn!=null)return`= ${p6rp(x.ctn)} /ctn`;if(x.pcs!=null&&!p6n(o.C))return'frac tidak diketahui';return''}
+function p6Hint(o,c){const x=o.v[c];if(x.ctnIn==null&&x.pcs!=null)return p6n(o.C)?`dari PCS ${p6rp(x.pcs)} × ${o.C}`:'isian PCS lama · frac tidak diketahui';if(x.ctn!=null&&p6n(o.C))return`≈ ${p6rp(x.ctn/o.C)} /pcs`;return''}
 function p6Inp(o,c,lbl){const x=o.v[c];const web=!!window.__STANDALONE;
   return`<div class="p6f"><div class="p6fl"><span>${esc(lbl)}</span><button class="p6cam ${x.foto?'on':''}" data-act="p6-foto" data-k="${o.plu}|${c}" title="${x.foto?'Lihat foto label harga':'Foto label harga'}"${web||x.foto?'':' data-off="1"'}>${x.foto?'📷✓':'📷'}</button></div>
-   <input class="inp p6i" inputmode="numeric" autocomplete="off" placeholder="harga /pcs" data-plu="${o.plu}" data-c="${c}" value="${x.pcs!=null?Math.round(x.pcs).toLocaleString('id-ID'):''}">
+   <input class="inp p6i" inputmode="numeric" autocomplete="off" placeholder="harga /ctn" data-plu="${o.plu}" data-c="${c}" value="${x.ctn!=null?Math.round(x.ctn).toLocaleString('id-ID'):''}">
    <small class="mut" id="p6c-${o.plu}-${c}">${p6Hint(o,c)}</small></div>`}
 function p6Card(o,toko,st){const all=st||p6Stores();const cs=toko?all.filter(x=>x[0]===toko):all;
   return`<div class="p6-card${o.nf?' nf':''}" id="p6-${o.plu}"><div class="p6-h"><div style="min-width:0"><b class="${o.nf?'neg':''}">${esc(o.desk)}</b>
@@ -100,7 +100,7 @@ function p6View(){const f=F('p6');if(f.toko==null){try{f.toko=localStorage.getIt
     <div class="grid g5 mt-s">${kb('','Item',k.all)}${kb('kos',f.toko?'Belum diisi · '+esc(p6Nm(f.toko)):'Belum ada harga pasar',k.kos)}${kb('murah','IGR murah',k.murah)}${kb('mahal','IGR mahal',k.mahal)}${kb('tdk','Tdk mendukung acost',k.tdk)}${k.nf?kb('nf','PLU tidak ditemukan',k.nf):''}</div></div>`;
   h+=`<div class="fbar"><input class="search" placeholder="Cari PLU / nama barang…" data-act="fq" data-v="p6" value="${esc(f.q||'')}">
     <div class="seg-t" title="Toko yang Anda survey"><button class="${!f.toko?'on':''}" data-act="p6-toko" data-k="">Semua toko</button>${st.map(([c,,l])=>`<button class="${f.toko===c?'on':''}" data-act="p6-toko" data-k="${esc(c)}">${esc(l)}</button>`).join('')}<button data-act="p6-tokoadd" title="Tambah / kelola toko lain">＋ Toko</button></div></div>
-   <div class="small muted" style="margin:-4px 0 8px">${fmtN(vis.length)} item · ketik harga per PCS, tersimpan otomatis saat pindah kolom</div>`;
+   <div class="small muted" style="margin:-4px 0 8px">${fmtN(vis.length)} item · ketik harga per CTN (karton), tersimpan otomatis saat pindah kolom</div>`;
   h+=`<div class="p6-grid">${vis.slice(0,lim).map(o=>p6Card(o,f.toko,st)).join('')||'<div class="card empty">Tidak ada item</div>'}</div>`;
   if(vis.length>lim)h+=`<div style="text-align:center;margin:14px 0"><button class="btn" data-act="p6-more">Tampilkan ${fmtN(Math.min(60,vis.length-lim))} item lagi</button></div>`;
   return h}
@@ -109,12 +109,12 @@ function p6Refresh(plu){const o=p6Row(plu);const r=$('#p6r-'+plu);if(r)r.innerHT
 /* ===== detail per PLU: PCS, CTN langsung, foto, hapus ===== */
 function p6Detail(plu){const st=p6Stores();const o=p6Row(plu,st);const web=!!window.__STANDALONE;
   const body=`<div class="small muted" style="margin-bottom:8px">PLU ${esc(plu)} · frac ${o.C!=null?fmtN(o.C):'–'} · Nett IGR ${p6rp(o.N)}/ctn · Acost incl ${p6rp(o.G)} · Harga ${p6rp(o.K)}${o.M?' · CB '+p6rp(o.M):''}</div>
-   <div class="tbl-wrap flat"><table class="tbl"><thead><tr><th>Toko</th><th class="num">Harga /PCS</th><th class="num">Harga /CTN</th><th>Foto label</th></tr></thead><tbody>
+   <div class="tbl-wrap flat"><table class="tbl"><thead><tr><th>Toko</th><th class="num">Harga /CTN</th><th class="num">Harga /PCS <span class="mut">(lama)</span></th><th>Foto label</th></tr></thead><tbody>
    ${st.map(([c,,l])=>{const x=o.v[c];return`<tr><td><b>${esc(l)}</b>${x.at?`<div class="mut">${esc(p6dt(x.at))}</div>`:''}</td>
-     <td class="num"><input class="inp" style="width:110px;text-align:right" inputmode="numeric" data-d="pcs" data-c="${c}" value="${x.pcs!=null?Math.round(x.pcs).toLocaleString('id-ID'):''}"></td>
      <td class="num"><input class="inp" style="width:120px;text-align:right" inputmode="numeric" data-d="ctn" data-c="${c}" placeholder="${x.ctnIn==null&&x.ctn!=null?Math.round(x.ctn).toLocaleString('id-ID'):'otomatis'}" value="${x.ctnIn!=null?Math.round(x.ctnIn).toLocaleString('id-ID'):''}"></td>
-     <td>${x.foto?`<button class="btn sm" data-act="p6-foto" data-k="${plu}|${c}">Lihat</button>`:web?`<button class="btn sm" data-act="p6-foto" data-k="${plu}|${c}">📷 Ambil</button>`:'<span class="mut">di salinan web</span>'}</td></tr>`}).join('')}
-   </tbody></table></div><p class="small muted">CTN dikosongkan = PCS × frac (seperti rumus Excel). Isi CTN hanya bila harga per karton tertera.</p>`;
+     <td class="num"><input class="inp" style="width:110px;text-align:right" inputmode="numeric" data-d="pcs" data-c="${c}" value="${x.pcs!=null?Math.round(x.pcs).toLocaleString('id-ID'):''}"></td>
+     <td>${x.foto?`<button class="btn sm" data-act="p6-foto" data-k="${plu}|${c}">Lihat</button>`:web?`<button class="btn sm" data-act="p6-foto" data-k="${plu}|${c}">📷 Kamera / galeri</button>`:'<span class="mut">di salinan web</span>'}</td></tr>`}).join('')}
+   </tbody></table></div><p class="small muted">Isi harga per CTN (karton). PCS hanya untuk isian lama; bila CTN kosong, CTN = PCS × frac.</p>`;
   modal(o.desk,body,{wide:true,okLbl:'Simpan',extra:`<button class="btn ghost" data-act="p6-del" data-k="${plu}">Hapus PLU dari survey</button>`,ok:async bg=>{
     for(const [c] of st){const pcs=p6int($(`[data-d=pcs][data-c=${c}]`,bg).value),ctn=p6int($(`[data-d=ctn][data-c=${c}]`,bg).value);const x=o.v[c];
       if(pcs!==x.pcs||ctn!==x.ctnIn)await p6Save(plu,c,{pcs,ctn})}
@@ -148,7 +148,7 @@ async function p6FotoUp(plu,c,file){if(!window.__STANDALONE||!FU_REMOTE.url){toa
     P6.foto[j.fid]='data:image/jpeg;base64,'+b64;await p6SaveFoto(plu,c,j.fid);toast('✓ Foto label tersimpan');const el=$(`[data-act=p6-foto][data-k="${plu}|${c}"]`);if(el){el.classList.add('on');el.textContent='📷✓';el.removeAttribute('data-off')}}
   catch(e){toast('Foto gagal: '+(e.message||e),5000)}}
 async function p6FotoGet(fid){if(P6.foto[fid])return P6.foto[fid];if(!FU_REMOTE.url)return null;const r=await fetch(FU_REMOTE.url+'?token='+FU_REMOTE.token+'&action=foto&fid='+encodeURIComponent(fid),{cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error||'gagal');P6.foto[fid]='data:'+(j.mime||'image/jpeg')+';base64,'+j.b64;return P6.foto[fid]}
-function p6Pick(plu,c){const i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');i.onchange=()=>{if(i.files[0])p6FotoUp(plu,c,i.files[0])};i.click()}
+function p6Pick(plu,c){const i=document.createElement('input');i.type='file';i.accept='image/*';/* tanpa capture: HP menawarkan kamera atau galeri (permintaan 4 Des) */i.onchange=()=>{if(i.files[0])p6FotoUp(plu,c,i.files[0])};i.click()}
 async function p6Foto(plu,c){const x=p6Row(plu).v[c];const nm=p6Nm(c);
   if(!x.foto){if(!window.__STANDALONE){toast('Foto label diunggah dari salinan web.',4000);return}p6Pick(plu,c);return}
   const bg=modal(`Foto label · ${esc(nm)}`,`<div id="p6img" style="text-align:center"><div class="spin"></div></div>`,{extra:window.__STANDALONE?`<button class="btn" data-act="p6-reft" data-k="${plu}|${c}">📷 Ganti foto</button>`:''});
@@ -259,5 +259,5 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act^="p6-
   }});
 document.addEventListener('focusin',e=>{const el=e.target;if(el.classList&&el.classList.contains('p6i'))el.select&&setTimeout(()=>{try{el.select()}catch(_){}},0)});
 document.addEventListener('input',e=>{const el=e.target;if(!(el.classList&&el.classList.contains('p6i'))&&!el.dataset.d)return;const n=p6int(el.value);const t=n==null?'':n.toLocaleString('id-ID');if(t!==el.value){el.value=t;try{el.setSelectionRange(t.length,t.length)}catch(_){}}});
-document.addEventListener('change',async e=>{const el=e.target;if(!(el.classList&&el.classList.contains('p6i')))return;const plu=el.dataset.plu,c=el.dataset.c;const v=p6int(el.value);const x=p6Row(plu).v[c];if(v===x.pcs)return;
-  await p6Save(plu,c,{pcs:v});p6Refresh(plu)});
+document.addEventListener('change',async e=>{const el=e.target;if(!(el.classList&&el.classList.contains('p6i')))return;const plu=el.dataset.plu,c=el.dataset.c;const v=p6int(el.value);const x=p6Row(plu).v[c];if(v===x.ctn)return;
+  await p6Save(plu,c,{ctn:v,pcs:null});p6Refresh(plu)});

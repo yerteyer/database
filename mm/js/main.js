@@ -227,7 +227,8 @@ function applyOverlays(){restoreBase();
     const bi=D.base.periods.indexOf(h.p);const est=(r,o)=>{if(!(h.noDate||h.hasDate===false)||bi<0)return o;const m=D.byCode[U(r[0])];if(!m||m.i>=D.base.memLen)return o;const q=m.i*D.base.P+bi,bs=D.base.STK[q];
       // file per struk tanpa kolom tanggal: struk tidak bertambah dari data sebelumnya → tgl terakhir & kunjungan tetap; bertambah → belanja di sisa hari (perkiraan)
       return r[3]<=bs&&r[1]<=D.base.G[q]+1?{...o,lastDay:D.base.LD[q],kunj:D.base.KJ[q]}:{...o,kunj:D.base.KJ[q]+Math.max(1,r[3]-bs)}};
-    applyHistOverlay(p,h.rows.map(r=>est(r,{code:r[0],gross:r[1],margin:r[2],struk:r[3],kunj:r[4],lastDay:r[5],name:r[6],sub:r[7]})));
+    // file sales per MEMBER tanpa kolom tgl belanja terakhir: member yang belanja bulan itu dianggap belanja s/d tgl akhir file (perkiraan, sama seperti file per struk tanpa tanggal) — permintaan pengguna 5 Des
+    applyHistOverlay(p,h.rows.map(r=>est(r,{code:r[0],gross:r[1],margin:r[2],struk:r[3],kunj:r[4],lastDay:r[5]||(h.kind==='member'&&r[1]>0&&h.days?h.days:0),name:r[6],sub:r[7]})));
     if(h.days)D.pdays[p]=h.days;const A=D.agg.monthly[p];A.gross=sumBy(h.rows,r=>r[1]);A.margin=sumBy(h.rows,r=>r[2]);A.members=h.rows.filter(r=>r[1]>0).length;A.receipts=sumBy(h.rows,r=>r[3]);A.days=D.pdays[p];if(!A.net)A.net=A.gross*0.93;
     if(h.ch)A.ch=h.ch;else if(A.ch){const bi=D.base.periods.indexOf(h.p);A.chDays=bi>=0?D.base.pdays[bi]:null}
     if(h.daily&&h.daily.length){const ds=new Set(h.daily.map(x=>x[0]));D.agg.daily=D.agg.daily.filter(x=>!ds.has(x[0])).concat(h.daily.map(x=>[...x])).sort((x,y)=>x[0].localeCompare(y[0]))}

@@ -143,7 +143,7 @@ function rkmBrief(r){if(!r)return'';if(r.sum)return r.sum;
   return String(r.issues||'').split(',').map(x=>x.replace(/^\s*\d+\.\s*/,'').trim()).filter(Boolean).join(', ')}
 /* toko kecil di Project Klik: hanya kunjungan tim Klik + SPV Klik yang dihitung */
 /* Jenis RKM yang sesuai tiap project: kunjungan dengan jenis ini diutamakan; bila tidak ada, kunjungan jenis lain tetap dihitung */
-const RKM_PREF={SVK:/AKTIVASI/,LOY:/LOYALTY|REGULER/,SVY:/AKTIVASI/,MAP:/AKTIVASI/,LMS:/TIDUR/,SLP:/BELUM BELANJA|TIDUR/,KTR:/TURUN|BELUM BELANJA|REGULER/};
+const RKM_PREF={SVK:/AKTIVASI/,LOY:/LOYALTY|REGULER/,SVY:/AKTIVASI/,MAP:/AKTIVASI/,LMS:/TIDUR/,SLP:/PROJECT KLIK|BELUM BELANJA|TIDUR/,KTR:/PROJECT KLIK|TURUN|BELUM BELANJA|REGULER/};
 /* Project Admin (luar 15 km, PIC ADMIN): selain RKM, catatan admin (kendala, janji, hasil) atau status janji/berhasil/tidak berminat
    dihitung "sudah dikunjungi" — hanya untuk member PIC ADMIN (permintaan pengguna 2 Des) */
 const ADM_DONE=new Set(['Janji belanja / aktivasi','Berhasil','Tidak berminat']);

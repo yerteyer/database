@@ -41,6 +41,7 @@ function memberFilter(view,rows){const f=F(view);
   if(f.km)rows=rows.filter(r=>r.m.km!=null&&r.m.km<=+f.km);
   if(f.hasc)rows=rows.filter(r=>coordOf(memEntOf(r.m)));
   if(f.hasp)rows=rows.filter(r=>phoneOf(memEntOf(r.m)));
+  if(f.kjx){const V=typeof visArr==='function'&&visArr(D.periods[CALC.p]);const kj=r=>V?pc32(V[r.m.i]):r.kunj;rows=rows.filter(r=>f.kjx==='1'?r.cur>0&&kj(r)===1:kj(r)>=2)}
   if(f.fu)rows=rows.filter(r=>statusOf(memEntOf(r.m))===f.fu);
   if(f.vf){const t=VCHK.find(v=>v.k===f.vf);if(t)rows=rows.filter(r=>t.f(r.m,r))}
   if(f.q){const tk=qTokens(f.q);rows=rows.filter(r=>{const h=memHay(r.m);return tk.every(a=>a.some(x=>h.includes(x)))})}
@@ -74,9 +75,9 @@ function memberTable(view,rows){const f=F(view);const size=dbxSize(view);const p
   <div class="kbd-hint mut">Pintasan: <kbd>/</kbd> cari · <kbd>J</kbd>/<kbd>K</kbd> pindah baris · <kbd>Enter</kbd> buka detail · <kbd>X</kbd> pilih baris</div>`;
 }
 /* filter aktif → chip yang bisa dihapus satu per satu */
-const FLAB={q:['Cari',v=>`“${v}”`],seg:['Segmen',v=>SEG_LBL[v]||v],kec:['Kecamatan',v=>title(v)],kel:['Kelurahan',v=>title(v)],city:['Kota',v=>title(v)],tier:['Tier',v=>title(v)],cat:['Kategori',v=>title(v)],km:['Jarak',v=>'≤ '+v+' km'],pic:['PIC',v=>picLbl(v)],fu:['Follow-up',v=>v],hasp:['Ada No HP',null],hasc:['Ada titik',null],vf:['Validasi',v=>(VCHK.find(x=>x.k===v)||{}).l||v]};
+const FLAB={q:['Cari',v=>`“${v}”`],seg:['Segmen',v=>SEG_LBL[v]||v],kec:['Kecamatan',v=>title(v)],kel:['Kelurahan',v=>title(v)],city:['Kota',v=>title(v)],tier:['Tier',v=>title(v)],cat:['Kategori',v=>title(v)],km:['Jarak',v=>'≤ '+v+' km'],pic:['PIC',v=>picLbl(v)],fu:['Follow-up',v=>v],hasp:['Ada No HP',null],hasc:['Ada titik',null],kjx:['Frekuensi',v=>v==='1'?'belanja 1x saja':'belanja ≥ 2x'],vf:['Validasi',v=>(VCHK.find(x=>x.k===v)||{}).l||v]};
 function activeFilters(view){const f=F(view),o={};Object.keys(FLAB).forEach(k=>{if(f[k]!=null&&f[k]!==''&&f[k]!==false)o[k]=f[k]});return o}
-const MORE_F=['city','tier','cat','km','hasp','hasc'];
+const MORE_F=['city','tier','cat','km','kjx','hasp','hasc'];
 function memberFilterBar(view,rows){const f=F(view);const C=CALC;const act=activeFilters(view);const nMore=MORE_F.filter(k=>act[k]!=null).length;const more=f.more||nMore>0;
   const kecs=countBy(C.rows,r=>r.m.dist||'BELUM TERISI');const kecOpts=[{v:'',l:'Semua kecamatan'},...Object.entries(kecs).sort((a,b)=>b[1]-a[1]).map(([k,n])=>({v:k,l:`${title(k)} (${n})`}))];
   const tiers=countBy(D.mem,m=>m.tier||'(kosong)');const cats=countBy(D.mem,m=>m.cat||'(kosong)');const cities=countBy(D.mem,m=>m.city||'(kosong)');
@@ -89,6 +90,7 @@ function memberFilterBar(view,rows){const f=F(view);const C=CALC;const act=activ
    ${more?`<div class="fmore">${selectF(view+'.city','Kota',[{v:'',l:'Semua'},...Object.entries(cities).sort((a,b)=>b[1]-a[1]).map(([k,n])=>({v:k,l:`${title(k)} (${n})`}))],f.city)}
    ${selectF(view+'.tier','Tier',[{v:'',l:'Semua'},...Object.entries(tiers).sort((a,b)=>b[1]-a[1]).map(([k,n])=>({v:k,l:`${title(k)} (${n})`}))],f.tier)}
    ${selectF(view+'.cat','Kategori',[{v:'',l:'Semua'},...Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,30).map(([k,n])=>({v:k,l:`${title(k)} (${n})`}))],f.cat)}
+   ${selectF(view+'.kjx','Frekuensi belanja',[{v:'',l:'Semua'},{v:'1',l:'1x saja (periode ini)'},{v:'2',l:'≥ 2x (periode ini)'}],f.kjx)}
    ${selectF(view+'.km','Jarak',[{v:'',l:'Semua'},{v:3,l:'≤ 3 km'},{v:5,l:'≤ 5 km'},{v:10,l:'≤ 10 km'},{v:20,l:'≤ 20 km'}],f.km)}
    <label class="tg"><input type="checkbox" data-act="ftog" data-v="${view}.hasp" ${f.hasp?'checked':''}> Ada No HP</label><label class="tg"><input type="checkbox" data-act="ftog" data-v="${view}.hasc" ${f.hasc?'checked':''}> Ada titik</label></div>`:''}</div>
    ${Object.keys(act).length?`<div class="afil"><span class="mut small">Filter aktif · ${fmtN(rows.length)} hasil:</span>${Object.entries(act).map(([k,v])=>`<span class="tag red">${esc(FLAB[k][0])}${FLAB[k][1]?': '+esc(FLAB[k][1](v)):''}<button class="lnk x" data-act="fclr" data-v="${view}.${k}" aria-label="Hapus filter ${esc(FLAB[k][0])}">✕</button></span>`).join('')}<button class="btn sm ghost" data-act="freset" data-v="${view}">Hapus semua</button></div>`:''}`;
@@ -103,10 +105,11 @@ function vRingkasan(){const C=CALC,f=F('ringkasan');const ap=C.ap,ac=C.ac;
   let h=pageHead('Ringkasan performa',`Pantau perubahan sales dan tentukan prioritas tindak lanjut · ${periodNote()}`,`<button class="btn" data-act="x-xls">${IC.xls} Excel</button><button class="btn" data-act="x-ppt">${IC.ppt} PPT ringkasan</button><button class="btn" data-act="report">Laporan WA grup</button>`);
   h+=`<div class="grid g4">
    ${kpiCard({l:'Gross sales',v:fmtS(C.tc),d:C.tpv?C.tc/(C.tpv*C.pr)-1:null,note:'vs '+periodLabel(C.c,true)+(C.pr!==1?' (pro-rata)':''),icon:'Rp',act:'data-act="goto" data-v="pola"',accent:'red'})}
-   ${kpiCard({l:'Member aktif belanja',v:fmtN(C.act),d:C.actPrev?C.act/C.actPrev-1:null,note:`dari ${fmtN(D.mem.length)} member`,icon:'👥',act:'data-act="st" data-k="aktif"'})}
+   ${(()=>{const x=mDetailAll(),al=x.Lc<x.dc&&x.Q.vis;return kpiCard({l:'Member aktif belanja',v:fmtN(C.act),d:al?(x.Q.act?C.act/x.Q.act-1:null):C.actPrev?C.act/C.actPrev-1:null,note:al?`vs ${esc(x.cl)} (${fmtN(x.Q.act)})`:`dari ${fmtN(D.mem.length)} member`,icon:'👥',act:'data-act="st" data-k="aktif"'})})()}
    ${kpiCard({l:'Rata-rata per struk',v:fmtS(avgS),d:avgP?avgS/avgP-1:null,note:`${fmtN(C.stk)} struk`,icon:'🧾',act:'data-act="goto" data-v="pola"'})}
    ${kpiCard({l:'Margin terhadap netto',v:pct(mgP,2),d:mgC?mgP/mgC-1:null,note:fmtS(ap?ap.margin:0)+' margin',icon:'%'})}
   </div>`;
+  h+=mDetailBlock();
   h+=`<div class="grid g21 mt"><div class="card"><div class="card-h"><div><h3>Perjalanan performa</h3><p class="sub">${D.P} bulan · klik titik untuk ganti periode analisis</p></div>
    <div class="seg-t">${[['gross','Sales'],['members','Member'],['receipts','Struk'],['perday','Per hari']].map(([k,l])=>`<button class="${metric===k?'on':''}" data-act="fset" data-v="ringkasan.metric" data-k="${k}">${l}</button>`).join('')}</div></div>
    ${lineChart({labels:lab,series:[{name:ser.n,values:ser.v,color:'#c8102e'},...(isPartial(D.P-1)&&metric!=='perday'?[{name:'Proyeksi bulan penuh',values:ser.v.map((v,i)=>i===D.P-1?Math.round(v*D.agg.monthly[i].days/D.pdays[i]*(new Date(+D.periods[i].slice(0,4),+D.periods[i].slice(5),0).getDate())/D.agg.monthly[i].days):i===D.P-2?v:null),color:'#85837d',dash:true}]:[])],h:250,fmt:ser.fmt||(v=>fmtS(v)),act:'setper',hi:[[C.p,'hl-p'],[C.c,'hl-c']]})}
@@ -138,7 +141,7 @@ function vDatabase(){const f=F('database');const C=CALC;const base=C.rows;const 
   const MAIN=['turun','absen','sleeper'],cur=f.st||'all',showAll=f.stmore||!['all','aktif',...MAIN].includes(cur);
   const chips=[{k:'all',l:'Semua',n:base.length},{k:'aktif',l:'Aktif belanja',n:C.act,dot:'#0ca30c'},...ST_ORDER.filter(k=>showAll||MAIN.includes(k)).map(k=>({k,l:ST[k].l,n:C.cnt[k],dot:ST[k].c}))];
   return pageHead('Database member',`${fmtN(D.mem.length)} member (${fmtN(D.mem.filter(m=>m.master).length)} di master per ${fmtD(D.masterAsOf)}) · ${periodNote()}`,`<button class="btn" data-act="x-xls">${IC.xls} Excel hasil filter</button><button class="btn" data-act="x-csv">${IC.csv} CSV My Maps</button>`)
-  +filterChips('database.st',chips,cur).replace(/<\/div>$/,`<button class="chip-b ghost" data-act="stmore">${showAll?'− Ringkas':'+ '+(ST_ORDER.length-MAIN.length)+' status lain'}</button></div>`)+memberFilterBar('database',rows)+memberTable('database',rows);
+  +filterChips('database.st',chips,cur).replace(/<\/div>$/,`<button class="chip-b ghost" data-act="stmore">${showAll?'− Ringkas':'+ '+(ST_ORDER.length-MAIN.length)+' status lain'}</button></div>`)+memberFilterBar('database',rows)+mDetailMini(rows)+memberTable('database',rows);
 }
 /* ===== PENURUNAN ===== */
 /* Analisis cepat berhenti / turun tajam (3 mode) */

@@ -54,6 +54,8 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
   case'wa':{const en=entOf(id);if(en&&statusOf(en)==='Belum dihubungi')saveFU(id,{status:'Sudah WA'},'WA dikirim dari dashboard');break}
   case'setper':setPer(+el.dataset.i);break;
   case'st':F('database').st=k==='aktif'?'aktif':k;F('database').page=0;go('database');break;
+  case'kj1':{const f=F('database');f.st='aktif';f.kjx='1';f.page=0;go('database');break}
+  case'ftog2':{const [vw,key]=v.split('.');const f=F(vw);f[key]=!f[key];rerender();break}
   case'fset':{const [vw,key]=v.split('.');const f=F(vw);if(key==='incx')f.inc=k==='1'?true:k==='a'?'absen':false;else if(key==='st'&&k==='all')f.st='';else f[key]=f[key]===k&&['tr','kd','mon','pic'].includes(key)&&vw!=='tindak'?'':k;if(key==='ids'&&!k)f.ids=null;f.page=0;rerender();break}
   case'freset':{const f=F(v);Object.keys(f).forEach(x=>{if(!['sort','dir','inc'].includes(x))delete f[x]});rerender();break}
   case'page':F(v).page=+k;rerender();scrollTo(0,$('.tbl-wrap')?.getBoundingClientRect().top+scrollY-120||0);break;
@@ -238,7 +240,7 @@ function applyOverlays(){restoreBase();
       return r[3]<=bs&&r[1]<=D.base.G[q]+1?{...o,lastDay:D.base.LD[q],kunj:D.base.KJ[q]}:{...o,kunj:D.base.KJ[q]+Math.max(1,r[3]-bs)}};
     // file sales per MEMBER tanpa kolom tgl belanja terakhir: member yang belanja bulan itu dianggap belanja s/d tgl akhir file (perkiraan, sama seperti file per struk tanpa tanggal) — permintaan pengguna 5 Des
     applyHistOverlay(p,h.rows.map(r=>est(r,{code:r[0],gross:r[1],margin:r[2],struk:r[3],kunj:r[4],lastDay:r[5]||(h.kind==='member'&&r[1]>0&&h.days?h.days:0),name:r[6],sub:r[7]})));
-    if(h.days)D.pdays[p]=h.days;const A=D.agg.monthly[p];A.gross=sumBy(h.rows,r=>r[1]);A.margin=sumBy(h.rows,r=>r[2]);A.members=h.rows.filter(r=>r[1]>0).length;A.receipts=sumBy(h.rows,r=>r[3]);A.days=D.pdays[p];if(!A.net)A.net=A.gross*0.93;
+    if(h.days)D.pdays[p]=h.days;const A=D.agg.monthly[p];const nr=A.net>0&&A.gross>0?Math.min(1,A.net/A.gross):0.93;A.gross=sumBy(h.rows,r=>r[1]);A.margin=sumBy(h.rows,r=>r[2]);A.members=h.rows.filter(r=>r[1]>0).length;A.receipts=sumBy(h.rows,r=>r[3]);A.days=D.pdays[p];A.net=A.gross*nr;/* netto ikut skala sales baru (dulu netto lama s/d tgl 15 tetap dipakai → margin/netto Nov salah) */
     if(h.ch)A.ch=h.ch;else if(A.ch){const bi=D.base.periods.indexOf(h.p);A.chDays=bi>=0?D.base.pdays[bi]:null}
     if(h.daily&&h.daily.length){const ds=new Set(h.daily.map(x=>x[0]));D.agg.daily=D.agg.daily.filter(x=>!ds.has(x[0])).concat(h.daily.map(x=>[...x])).sort((x,y)=>x[0].localeCompare(y[0]))}
     if(p===D.P-1&&h.days){const [y,m]=h.p.split('-').map(Number);D.asOf=new Date(y,m-1,h.days)}});

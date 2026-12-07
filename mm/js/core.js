@@ -94,6 +94,13 @@ function loadMembers(J){
     const h=J.h[i];for(let k=0;k<h.length;k+=6){const o=i*P+h[k];D.G[o]=h[k+1];D.MG[o]=h[k+2];D.STK[o]=h[k+3];D.KJ[o]=h[k+4];D.LD[o]=h[k+5]}
   }
 }
+/* periode Jan 2023 – Des 2024 dari ISReport (data/x/hist2324): disisipkan di DEPAN periode yang ada, agar semua menu analisis bisa mundur ke Jan 2023 */
+function prependHist(H){const K=(H&&H.periods||[]).length;if(!K||D.periods.includes(H.periods[0]))return;const P=D.P,N=D.mem.length,P2=P+K;
+  const grow=(A,T)=>{const n=new T(N*P2);for(let i=0;i<N;i++)n.set(A.subarray(i*P,(i+1)*P),i*P2+K);return n};
+  D.G=grow(D.G,Float64Array);D.MG=grow(D.MG,Float64Array);D.STK=grow(D.STK,Uint16Array);D.KJ=grow(D.KJ,Uint16Array);D.LD=grow(D.LD,Uint8Array);
+  D.P=P2;D.periods=[...H.periods,...D.periods];D.pdays=[...H.pdays,...D.pdays];D.agg.monthly=[...H.monthly,...D.agg.monthly];D.agg.daily=[...H.daily,...D.agg.daily];
+  H.periods.forEach((ym,k)=>{for(const r of H.rows[ym]||[]){let m=D.byCode[U(r[0])];if(!m){m=addMember({code:r[0],name:r[6],sub:r[7]});m.isr=1}const o=m.i*D.P+k;
+    D.G[o]=r[1];D.MG[o]=r[2];D.STK[o]=Math.min(65535,r[3]);D.KJ[o]=Math.min(65535,r[4]);D.LD[o]=r[5]||0}})}
 function applyHistOverlay(p,rows){ // rows: [{code,gross,margin,struk,kunj,lastDay}]
   const P=D.P;D.salesVer=(D.salesVer||0)+1;for(const m of D.mem){const o=m.i*P+p;D.G[o]=0;D.MG[o]=0;D.STK[o]=0;D.KJ[o]=0;D.LD[o]=0}
   for(const r of rows){let m=D.byCode[U(r.code)];if(!m){m=addMember({code:r.code,name:r.name,sub:r.sub});}const o=m.i*P+p;D.G[o]=r.gross;D.MG[o]=r.margin;D.STK[o]=r.struk;D.KJ[o]=r.kunj;D.LD[o]=r.lastDay||0}

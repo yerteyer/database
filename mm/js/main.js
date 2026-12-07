@@ -263,9 +263,9 @@ function applyOverlays(){restoreBase();
 /* ===== boot ===== */
 (async function boot(){shell();
   const h=location.hash.slice(1);if(VIEWS[h])S.view=h;
-  $('#main').innerHTML='<div class="loading"><div class="spin"></div><b>Menyiapkan database Member Merah…</b><span class="mut">12 ribu member · 23 bulan sales · peta</span></div>';
+  $('#main').innerHTML='<div class="loading"><div class="spin"></div><b>Menyiapkan database Member Merah…</b><span class="mut">Member Merah · sales sejak Jan 2023 · peta</span></div>';
   try{const [mem,agg,rkm,proj]=await Promise.all(['members','agg','rkm','projects'].map(n=>getData(n)));
-    D.agg=agg;loadMembers(mem);D.rkm=rkm.map(r=>({code:String(r[0]),name:r[1],date:r[2],pic:r[3],type:r[4],issues:r[5],notes:r[6]||'',matched:r[9],sum:r[10]||''}));D.rkm.sort((a,b)=>a.date.localeCompare(b.date));
+    D.agg=agg;loadMembers(mem);try{setLoadMsg('Menyiapkan data sejak Jan 2023…');prependHist(await getEnc('hist2324'))}catch(e){console.warn('hist2324',e&&e.message)}D.rkm=rkm.map(r=>({code:String(r[0]),name:r[1],date:r[2],pic:r[3],type:r[4],issues:r[5],notes:r[6]||'',matched:r[9],sum:r[10]||''}));D.rkm.sort((a,b)=>a.date.localeCompare(b.date));
     D.rkmBy={};D.rkm.forEach(r=>{(D.rkmBy[U(r.code)]=D.rkmBy[U(r.code)]||[]).push(r)});
     Object.entries(proj.datasets||{}).forEach(([k,v])=>{S.raw[k]=v;S.meta[k]={fileName:v.fileName,updatedAt:v.updatedAt};S.src[k]='baseline'});
     try{S.raw.picmap=await getEnc('picmap');S.src.picmap='baseline';S.meta.picmap={fileName:'Pembagian_Member_per_Advisor_IGR_PKU.xlsx'}}catch(e){console.warn('picmap',e&&e.message)}

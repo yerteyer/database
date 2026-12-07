@@ -178,6 +178,7 @@ async function p6FotoZip(){const btn=$('[data-act=p6-fzip]');if(btn&&btn.disable
     const Q=L.slice();await Promise.all(Array.from({length:4},async()=>{while(Q.length)await one(Q.shift())}));
     if(!ok){toast(window.__STANDALONE?'Foto gagal diambil — cek internet lalu coba lagi.':'Foto belum tersalin ke halaman ini. Coba lagi nanti atau export dari salinan web.',5000);return}
     rows.sort((a,b)=>a['Nama file'].localeCompare(b['Nama file']));
+    try{await needLib('xlsx')}catch(e){}
     if(window.XLSX){const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:70},{wch:9},{wch:44},{wch:14},{wch:13},{wch:10},{wch:12},{wch:36}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'DAFTAR_FOTO');zip.file('DAFTAR_FOTO.xlsx',XLSX.write(wb,{type:'array',bookType:'xlsx'}))}
     else{const ks=Object.keys(rows[0]);const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';zip.file('DAFTAR_FOTO.csv','\ufeff'+[ks.map(q).join(';'),...rows.map(r=>ks.map(k=>q(r[k])).join(';'))].join('\r\n'))}toast('Menyusun ZIP…',2000);
     const data=await zip.generateAsync({type:'uint8array',compression:'STORE'});

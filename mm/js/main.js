@@ -199,7 +199,7 @@ function parseProdAoa(a,fname){const hi=findHdrRow(a,[/PLU/]);const h=a[hi];cons
   return{p:periodFromName(fname),rows,hasMem:ix.mem>=0}}
 async function handleFiles(files){const sync=()=>{const b=$('#upStatus');if(b)b.innerHTML=upLogHtml()};
   for(const f of files){const line={cls:'alert',t:`Membaca ${f.name}…`};S.upLog.unshift(line);sync();const set=(t,c)=>{line.t=t;if(c)line.cls=c;sync()};
-    try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const d=detect(wb,f.name);
+    try{await needLib('xlsx');const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const d=detect(wb,f.name);
       if(!d){set(`${f.name}: membaca isi file…`);const n=await smartImport(f,wb.SheetNames.map(sn=>[sn,aoaOf(wb.Sheets[sn])]),f.name);if(n==null){set(`${f.name}: dibatalkan.`,'alert red')}else set(`✓ ${f.name}: ${fmtN(n)} baris diproses otomatis.`);continue}
       if(/^p6/.test(d.type)){await p6Import(d,f.name,set);continue}
       if(d.type==='picmap'){set(`${f.name}: pembagian PIC ${d.payload.a.length} advisor, ${fmtN(d.payload.m.length)} member. Menyimpan…`);await saveDataset('picmap',d.payload,f.name);set(`✓ ${f.name}: PIC semua project (kecuali Loyalty Targetan) diperbarui dari ${d.payload.a.length} advisor.`);continue}
@@ -263,9 +263,9 @@ function applyOverlays(){restoreBase();
 /* ===== boot ===== */
 (async function boot(){shell();
   const h=location.hash.slice(1);if(VIEWS[h])S.view=h;
-  $('#main').innerHTML='<div class="loading"><div class="spin"></div><b>Menyiapkan database Member Merah…</b><span class="mut">Member Merah · sales sejak Jan 2023 · peta</span></div>';
+  $('#main').innerHTML='<div class="loading"><div class="spin"></div><b>Menyiapkan database Member Merah…</b><span class="mut">Member Merah · sales · peta</span></div>';
   try{const [mem,agg,rkm,proj]=await Promise.all(['members','agg','rkm','projects'].map(n=>getData(n)));
-    D.agg=agg;loadMembers(mem);try{setLoadMsg('Menyiapkan data sejak Jan 2023…');prependHist(await getEnc('hist2324'))}catch(e){console.warn('hist2324',e&&e.message)}D.rkm=rkm.map(r=>({code:String(r[0]),name:r[1],date:r[2],pic:r[3],type:r[4],issues:r[5],notes:r[6]||'',matched:r[9],sum:r[10]||''}));D.rkm.sort((a,b)=>a.date.localeCompare(b.date));
+    D.agg=agg;loadMembers(mem);D.rkm=rkm.map(r=>({code:String(r[0]),name:r[1],date:r[2],pic:r[3],type:r[4],issues:r[5],notes:r[6]||'',matched:r[9],sum:r[10]||''}));D.rkm.sort((a,b)=>a.date.localeCompare(b.date));
     D.rkmBy={};D.rkm.forEach(r=>{(D.rkmBy[U(r.code)]=D.rkmBy[U(r.code)]||[]).push(r)});
     Object.entries(proj.datasets||{}).forEach(([k,v])=>{S.raw[k]=v;S.meta[k]={fileName:v.fileName,updatedAt:v.updatedAt};S.src[k]='baseline'});
     try{S.raw.picmap=await getEnc('picmap');S.src.picmap='baseline';S.meta.picmap={fileName:'Pembagian_Member_per_Advisor_IGR_PKU.xlsx'}}catch(e){console.warn('picmap',e&&e.message)}
@@ -275,6 +275,10 @@ function applyOverlays(){restoreBase();
     S.per=D.P-2;S.cmp=D.P-3;compute();buildProjects();rerender();
     ensureProd(S.per).then(()=>{if(S.view==='ringkasan'){const t=$('#topProd');if(t)t.innerHTML=topProdHtml(8)}});
   }catch(err){console.error(err);$('#main').innerHTML=err.code==='insecure'?`<div class="card empty"><b>Buka dashboard lewat alamat https://</b><p class="mut">Data terenkripsi dan GPS hanya bisa dibuka di koneksi aman. Ganti awalan http:// menjadi https:// pada alamat situs.</p></div>`:err.code==='copy'?`<div class="card empty"><b>Ini salinan dashboard.</b><p class="mut">Data Member Merah Indogrosir Pekanbaru hanya terbuka di tautan dashboard asli.</p></div>`:err.code==='signin'?`<div class="card empty"><b>Masuk ke claude.ai dulu untuk membuka data</b><p class="mut">Data Member Merah disimpan aman di database dashboard dan hanya terbuka untuk akun claude.ai yang sudah masuk (akun gratis cukup). Masuk / login di claude.ai pada browser ini, lalu buka lagi tautan dashboard.</p><button class="btn pri" onclick="location.reload()">Coba lagi</button></div>`:`<div class="card empty"><b>Data tidak bisa dimuat.</b><p class="mut">Data dashboard ini hanya tersedia di tautan asli Member Merah Indogrosir Pekanbaru. (${esc(err.message)})</p><button class="btn pri" onclick="location.reload()">Coba lagi</button></div>`;return}
+  setTimeout(loadHist2324,300);
   initCaps().then(()=>{S._capsDone=true;rerender();setTimeout(migrateBase,1500)});
 })();
+/* periode Jan 2023 – Des 2024: dimuat di latar agar halaman pertama cepat tampil di HP */
+async function loadHist2324(){if(D._h23)return;D._h23=1;try{const H=await getEnc('hist2324');restoreBase();const K=prependHist(H);if(!K)return;snapBase();applyOverlays();
+  if(S.per!=null){S.per+=K;S.cmp+=K}compute();buildProjects();rerenderSoft();if(S.drawerId)openDrawer(S.drawerId)}catch(e){D._h23=0;console.warn('hist2324',e&&e.message)}}
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS[h]&&h!==S.view)go(h)});

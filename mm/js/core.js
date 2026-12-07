@@ -84,6 +84,8 @@ const D={mem:[],byCode:{},P:0,periods:[],pdays:[],asOf:null,G:null,MG:null,STK:n
 /* ============ data loading ============ */
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.json()}
 function loadMembers(J){
+  if(J.v===2){/* format kolom (lebih kecil): kembalikan ke baris */const N=J.n,F=J.f.length;J.r=new Array(N);for(let i=0;i<N;i++){const r=new Array(F);for(let k=0;k<F;k++)r[k]=J.rc[k][i];J.r[i]=r}
+    J.h=Array.from({length:N},()=>[]);J.hc.forEach((c,p)=>{let i=0;const [di,g,mg,st,kj,ld]=c;for(let t=0;t<di.length;t++){i+=di[t];J.h[i].push(p,g[t],mg[t],st[t],kj[t],ld[t])}});delete J.rc;delete J.hc}
   const P=J.periods.length,N=J.r.length;D.P=P;D.periods=J.periods;D.pdays=J.pdays;D.asOf=toDate(J.asOf);D.masterAsOf=toDate(J.masterAsOf);
   D.G=new Float64Array(N*P);D.MG=new Float64Array(N*P);D.STK=new Uint16Array(N*P);D.KJ=new Uint16Array(N*P);D.LD=new Uint8Array(N*P);
   D.mem=new Array(N);D.byCode={};
@@ -94,21 +96,31 @@ function loadMembers(J){
     const h=J.h[i];for(let k=0;k<h.length;k+=6){const o=i*P+h[k];D.G[o]=h[k+1];D.MG[o]=h[k+2];D.STK[o]=h[k+3];D.KJ[o]=h[k+4];D.LD[o]=h[k+5]}
   }
 }
-/* periode Jan 2023 – Des 2024 dari ISReport (data/x/hist2324): disisipkan di DEPAN periode yang ada, agar semua menu analisis bisa mundur ke Jan 2023 */
-function prependHist(H){const K=(H&&H.periods||[]).length;if(!K||D.periods.includes(H.periods[0]))return;const P=D.P,N=D.mem.length,P2=P+K;
-  const grow=(A,T)=>{const n=new T(N*P2);for(let i=0;i<N;i++)n.set(A.subarray(i*P,(i+1)*P),i*P2+K);return n};
+/* periode Jan 2023 – Des 2024 dari ISReport (data/x/hist2324, dimuat SETELAH halaman tampil): disisipkan di DEPAN periode yang ada.
+   Format ringkas: m=[kode], nm=[[nama,sub]], r[ym]=[idx[],gross[],margin[],struk[],kunj[],tglTerakhir[]]. Member baru ditambahkan sekaligus. Hasil: jumlah bulan yang disisipkan. */
+function newMemObj(x,i){const m={i,code:String(x.code),name:x.name||'',sub:x.sub||'',tier:'',cat:'',addr:'',vil:'',dist:'',city:'',phone:'',phoneRaw:'',km:null,reg:'',mvisit:'',lat:null,lng:null,coord:null,master:0,seg:segFromSub(x.sub)||'REGULER'};m.id='M-'+safeId(m.code);return m}
+function prependHist(H){const K=(H&&H.periods||[]).length;if(!K||D.periods.includes(H.periods[0]))return 0;
+  const codes=H.m||[],nm=H.nm||[];const add=[];codes.forEach((c,j)=>{if(!D.byCode[U(c)])add.push(j)});
+  const P=D.P,N0=D.mem.length,N=N0+add.length,P2=P+K;
+  const grow=(A,T)=>{const n=new T(N*P2);const n0=Math.min(N0,Math.floor(A.length/P));for(let i=0;i<n0;i++)n.set(A.subarray(i*P,(i+1)*P),i*P2+K);return n};
   D.G=grow(D.G,Float64Array);D.MG=grow(D.MG,Float64Array);D.STK=grow(D.STK,Uint16Array);D.KJ=grow(D.KJ,Uint16Array);D.LD=grow(D.LD,Uint8Array);
+  for(const j of add){const x=nm[j]||[];const m=newMemObj({code:codes[j],name:x[0],sub:x[1]},D.mem.length);m.isr=1;D.mem.push(m);D.byCode[U(m.code)]=m}
   D.P=P2;D.periods=[...H.periods,...D.periods];D.pdays=[...H.pdays,...D.pdays];D.agg.monthly=[...H.monthly,...D.agg.monthly];D.agg.daily=[...H.daily,...D.agg.daily];
-  H.periods.forEach((ym,k)=>{for(const r of H.rows[ym]||[]){let m=D.byCode[U(r[0])];if(!m){m=addMember({code:r[0],name:r[6],sub:r[7]});m.isr=1}const o=m.i*D.P+k;
-    D.G[o]=r[1];D.MG[o]=r[2];D.STK[o]=Math.min(65535,r[3]);D.KJ[o]=Math.min(65535,r[4]);D.LD[o]=r[5]||0}})}
+  const mi=codes.map(c=>D.byCode[U(c)].i);
+  H.periods.forEach((ym,k)=>{const c=H.r[ym];if(!c)return;const [ix,g,mg,st,kj,ld]=c;for(let t=0;t<ix.length;t++){const o=mi[ix[t]]*P2+k;D.G[o]=g[t];D.MG[o]=mg[t];D.STK[o]=Math.min(65535,st[t]);D.KJ[o]=Math.min(65535,kj[t]);D.LD[o]=ld[t]}});
+  return K}
+/* library Excel / PPT dimuat hanya saat dipakai (hemat ±330 KB & waktu proses di HP) */
+const LIBS={xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',ppt:'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js'};const _libP={};
+function needLib(k){if(k==='xlsx'&&window.XLSX||k==='ppt'&&window.PptxGenJS)return Promise.resolve();
+  return _libP[k]=_libP[k]||new Promise((res,rej)=>{const s=document.createElement('script');s.src=LIBS[k];s.onload=()=>res();s.onerror=()=>{delete _libP[k];rej(new Error('library '+k+' gagal dimuat — cek koneksi'))};document.head.appendChild(s)})}
 function applyHistOverlay(p,rows){ // rows: [{code,gross,margin,struk,kunj,lastDay}]
   const P=D.P;D.salesVer=(D.salesVer||0)+1;for(const m of D.mem){const o=m.i*P+p;D.G[o]=0;D.MG[o]=0;D.STK[o]=0;D.KJ[o]=0;D.LD[o]=0}
   for(const r of rows){let m=D.byCode[U(r.code)];if(!m){m=addMember({code:r.code,name:r.name,sub:r.sub});}const o=m.i*P+p;D.G[o]=r.gross;D.MG[o]=r.margin;D.STK[o]=r.struk;D.KJ[o]=r.kunj;D.LD[o]=r.lastDay||0}
 }
-function addMember(x){ // grows typed arrays (rare)
-  const P=D.P,N=D.mem.length+1;const grow=(A,T)=>{const n=new T(N*P);n.set(A);return n};
-  D.G=grow(D.G,Float64Array);D.MG=grow(D.MG,Float64Array);D.STK=grow(D.STK,Uint16Array);D.KJ=grow(D.KJ,Uint16Array);D.LD=grow(D.LD,Uint8Array);
-  const m={i:N-1,code:String(x.code),name:x.name||'',sub:x.sub||'',tier:'',cat:'',addr:'',vil:'',dist:'',city:'',phone:'',phoneRaw:'',km:null,reg:'',mvisit:'',lat:null,lng:null,coord:null,master:0,seg:segFromSub(x.sub)||'REGULER'};m.id='M-'+safeId(m.code);
+function addMember(x){ // array tumbuh bertahap (cadangan 50%) — dulu disalin ulang tiap member baru sehingga berat di HP
+  const P=D.P,N=D.mem.length+1;if(D.G.length<N*P){const cap=Math.max(N,Math.ceil(D.G.length/P*1.5)+64);const grow=(A,T)=>{const n=new T(cap*P);n.set(A.subarray(0,Math.min(A.length,(N-1)*P)));return n};
+  D.G=grow(D.G,Float64Array);D.MG=grow(D.MG,Float64Array);D.STK=grow(D.STK,Uint16Array);D.KJ=grow(D.KJ,Uint16Array);D.LD=grow(D.LD,Uint8Array)}
+  const m=newMemObj(x,N-1);
   D.mem.push(m);D.byCode[U(m.code)]=m;return m;
 }
 function periodLabel(p,short){const [y,m]=D.periods[p].split('-').map(Number);const part=p===D.P-1&&D.pdays[p]<new Date(y,m,0).getDate();return (short?`${MON[m-1]} ${String(y).slice(2)}`:`${MONL[m-1]} ${y}`)+(part&&!short?` (1–${D.pdays[p]})`:part?'*':'')}

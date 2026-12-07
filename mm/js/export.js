@@ -109,7 +109,7 @@ function entRow(e){const c=coordOf(e);const r=e.code?R(e.code):null;const fu=fuO
   return o}
 const stamp=()=>iso(TODAY).replace(/-/g,'');
 const clean=s=>String(s).replace(/×/g,'x').replace(/[\\/:*?"<>|]/g,'').slice(0,90);
-async function xlsx(sheets,name){const wb=XLSX.utils.book_new();for(const [sn,rows] of sheets){const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{Info:'Tidak ada data'}]);const keys=Object.keys(rows[0]||{Info:1});ws['!cols']=keys.map(k=>({wch:Math.max(10,Math.min(42,k.length+4))}));XLSX.utils.book_append_sheet(wb,ws,sn.slice(0,31))}
+async function xlsx(sheets,name){await needLib('xlsx');const wb=XLSX.utils.book_new();for(const [sn,rows] of sheets){const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{Info:'Tidak ada data'}]);const keys=Object.keys(rows[0]||{Info:1});ws['!cols']=keys.map(k=>({wch:Math.max(10,Math.min(42,k.length+4))}));XLSX.utils.book_append_sheet(wb,ws,sn.slice(0,31))}
   const r0=sheets[0]&&sheets[0][1]||[];const ks=Object.keys(r0[0]||{});const cell=v=>String(v??'').replace(/[\t\r\n]+/g,' ');const q=v=>{const t=String(v??'');return/[",\n;]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
   const tsv=[ks.join('\t'),...r0.map(r=>ks.map(k=>cell(r[k])).join('\t'))].join('\n'),csv=[ks.map(q).join(','),...r0.map(r=>ks.map(k=>q(r[k])).join(','))].join('\n');
   if(await saveFile(`${clean(name)} ${stamp()}.xlsx`,XLSX.write(wb,{bookType:'xlsx',type:'array'}),{tsv,csv}))toast('Excel siap. Kolom PIC / Status Follow Up / Catatan bisa diisi lalu diupload balik.')}
@@ -144,7 +144,7 @@ function pBoxes(p,s,boxes,y=1.45){boxes.forEach((b,i)=>{const w=12.3/boxes.lengt
 const pTbl=(hdr,rows)=>[hdr.map(t=>({text:t,options:{bold:true,fill:{color:'F4F3F0'}}})),...rows];
 const TB={fontSize:10,fontFace:PC.F,color:PC.INK,border:{type:'solid',pt:0.5,color:'E6E4DF'}};
 async function pSave(p,name){const buf=await p.write({outputType:'arraybuffer'});if(await saveFile(`PPT ${clean(name)} ${stamp()}.pptx`,buf))toast('PPT siap.')}
-async function exportPpt(){if(!window.PptxGenJS){toast('Library PPT belum termuat, coba lagi.');return}
+async function exportPpt(){try{toast('Menyiapkan PPT…',1500);await needLib('ppt')}catch(e){toast('Library PPT gagal dimuat — cek koneksi lalu coba lagi.');return}
   if(S.view==='project')return pptProject();if(S.view==='kunjungan')return pptKendala();return pptRingkasan()}
 async function pptRingkasan(){const C=CALC,p=pptBase();pCover(p,'Ringkasan Performa Member Merah',periodNote());
   let s=p.addSlide();pHead(p,s,'Ringkasan',periodNote());pBoxes(p,s,[['Gross sales',`${fmtS(C.tc)} (${sgnPct(C.tc/(C.tpv*C.pr)-1)})`],['Member aktif',`${fmtN(C.act)} (${sgnPct(C.act/C.actPrev-1)})`],['Sales turun',`${fmtN(C.cnt.turun)} member`],['Sleeper ≥60 hari',fmtN(C.cnt.sleeper)]]);

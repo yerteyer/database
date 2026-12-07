@@ -116,7 +116,7 @@ async function xlsx(sheets,name){const wb=XLSX.utils.book_new();for(const [sn,ro
 function currentEnts(){const v=S.view;
   if(v==='project')return S._projRows||[];
   if(v==='database')return memberFilter('database',CALC.rows).map(r=>memEntOf(r.m));
-  if(v==='penurunan'){const f=F('penurunan');return memberFilter('penurunan',CALC.rows.filter(r=>r.st==='turun'||(f.inc!==false&&r.st==='absen'))).map(r=>memEntOf(r.m))}
+  if(v==='penurunan'){const f=F('penurunan');return memberFilter('penurunan',CALC.rows.filter(r=>pnPick(f,r))).map(r=>memEntOf(r.m))}
   if(v==='wilayah')return MAPCFG.wilayah().map(p=>entOf(p.id)).filter(Boolean);
   if(v==='kunjungan'){const s=new Set();return D.rkm.map(r=>D.byCode[U(r.code)]).filter(m=>m&&!s.has(m.id)&&s.add(m.id)).map(memEntOf)}
   if(v==='ringkasan')return CALC.rows.filter(r=>r.st==='turun'||r.st==='absen').sort((a,b)=>a.delta-b.delta).slice(0,500).map(r=>memEntOf(r.m));

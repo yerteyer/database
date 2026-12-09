@@ -1,14 +1,14 @@
 'use strict';
 const NAV=[
-  ['Analisis',[['ringkasan','Ringkasan','▦'],['database','Database member','☰'],['penurunan','Penurunan sales','↘'],['produk','Performa produk','◫'],['pola','Pola transaksi','▤'],['wilayah','Analisis wilayah','◎']]],
+  ['Analisis',[['ringkasan','Ringkasan','▦'],['database','Database member','☰'],['penurunan','Penurunan & item','↘'],['produk','Performa produk','◫'],['pola','Pola transaksi','▤'],['wilayah','Analisis wilayah','◎']]],
   ['Ruang kerja',[['project','Project','★'],['form','Isi form lapangan','✎'],['kunjungan','Kunjungan MR','☷'],['tindak','Tindak lanjut','✓'],['update','Update data','⇪'],['sumber','Sumber & validasi','ⓘ']]]];
-const NAV_IC={ringkasan:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',database:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',penurunan:'<polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/>',produk:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.3 7 12 12 20.7 7"/><line x1="12" y1="22" x2="12" y2="12"/>',pola:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',wilayah:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15"/><path d="M15 6v15"/>',project:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',form:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v4"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M18.5 13.5a2.1 2.1 0 0 1 3 3L16 22l-4 1 1-4z"/>',kunjungan:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',tindak:'<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',update:'<path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/>',sumber:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>'};
-const NAV_COL={ringkasan:'#60a5fa',database:'#a78bfa',penurunan:'#f87171',produk:'#fbbf24',pola:'#34d399',wilayah:'#22d3ee',project:'#fb7185',form:'#f472b6',kunjungan:'#fb923c',tindak:'#4ade80',update:'#38bdf8',sumber:'#cbd5e1'};
+const NAV_IC={riwayat:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/><path d="M11 8v3l2 2"/>',ringkasan:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',database:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',penurunan:'<polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/>',produk:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.3 7 12 12 20.7 7"/><line x1="12" y1="22" x2="12" y2="12"/>',pola:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',wilayah:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15"/><path d="M15 6v15"/>',project:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',form:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v4"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M18.5 13.5a2.1 2.1 0 0 1 3 3L16 22l-4 1 1-4z"/>',kunjungan:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',tindak:'<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',update:'<path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/>',sumber:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>'};
+const NAV_COL={riwayat:'#f59e0b',ringkasan:'#60a5fa',database:'#a78bfa',penurunan:'#f87171',produk:'#fbbf24',pola:'#34d399',wilayah:'#22d3ee',project:'#fb7185',form:'#f472b6',kunjungan:'#fb923c',tindak:'#4ade80',update:'#38bdf8',sumber:'#cbd5e1'};
 const navIc=k=>`<span class="ni" style="--c:${NAV_COL[k]||'#cbd5e1'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_IC[k]||''}</svg></span>`;
 /* halaman khusus pemilik dashboard */
 const OWNER_V=new Set(['update','sumber']);const isOwner=()=>!!(S.user&&S.user.isOwner&&S.user.isOwner());
-const VIEWS={ringkasan:vRingkasan,database:vDatabase,penurunan:vPenurunan,produk:vProduk,pola:vPola,wilayah:vWilayah,project:vProject,kunjungan:vKunjungan,tindak:vTindak,update:vUpdate,sumber:vSumber,form:vForm};
-const NOPER=new Set(['project','kunjungan','tindak','update','sumber','form']);
+const VIEWS={ringkasan:vRingkasan,database:vDatabase,penurunan:vPenurunan,produk:vProduk,riwayat:vRiwayatRoute,pola:vPola,wilayah:vWilayah,project:vProject,kunjungan:vKunjungan,tindak:vTindak,update:vUpdate,sumber:vSumber,form:vForm};
+const NOPER=new Set(['riwayat','project','kunjungan','tindak','update','sumber','form']);
 function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('igr2_theme',t)}catch(e){}}
 (()=>{let t=null;try{t=localStorage.getItem('igr2_theme')}catch(e){}if(!t)t=matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})();
 function shell(){
@@ -22,7 +22,7 @@ function shell(){
    <main id="main"></main></div><div id="drawer" class="drawer"></div><div class="tip" id="tip"></div>`;
 }
 function perBox(){const o=D.periods.map((_,i)=>`<option value="${i}">${periodLabel(i)}</option>`).reverse().join('');const part=isPartial(S.per)||isPartial(S.cmp);
-  $('#perBox').innerHTML=NOPER.has(S.view)?'':`<label class="sel"><span>Periode analisis</span><select data-act="per">${o}</select></label><label class="sel"><span>Bandingkan dengan</span><select data-act="cmp">${o}</select></label>${part?`<label class="tg" data-tip="Periode belum penuh dibandingkan per hari"><input type="checkbox" data-act="prorata" ${S.prorata?'checked':''}> Pro-rata</label>`:''}`;
+  $('#perBox').innerHTML=NOPER.has(S.view)||(S.view==='penurunan'&&['prod','mem'].includes(S.pnTab))?'':`<label class="sel"><span>Periode analisis</span><select data-act="per">${o}</select></label><label class="sel"><span>Bandingkan dengan</span><select data-act="cmp">${o}</select></label>${part?`<label class="tg" data-tip="Periode belum penuh dibandingkan per hari"><input type="checkbox" data-act="prorata" ${S.prorata?'checked':''}> Pro-rata</label>`:''}`;
   const a=$('[data-act=per]'),b=$('[data-act=cmp]');if(a){a.value=S.per;b.value=S.cmp}}
 function navBadges(){const set=(k,v)=>{const e=$('#nb-'+k);if(e){e.textContent=v||'';e.style.display=v?'':'none'}};set('penurunan',fmtN(CALC.cnt.turun));
   const due=Object.values(S.fu).filter(f=>f.due&&f.due<=iso(TODAY)&&!['Berhasil','Tidak berminat'].includes(f.status)).length;set('tindak',due?due+' janji':'')}
@@ -54,7 +54,9 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
   case'wa':{const en=entOf(id);if(en&&statusOf(en)==='Belum dihubungi')saveFU(id,{status:'Sudah WA'},'WA dikirim dari dashboard');break}
   case'setper':setPer(+el.dataset.i);break;
   case'st':F('database').st=k==='aktif'?'aktif':k;F('database').page=0;go('database');break;
-  case'fset':{const [vw,key]=v.split('.');const f=F(vw);if(key==='incx')f.inc=k==='1';else if(key==='st'&&k==='all')f.st='';else f[key]=f[key]===k&&['tr','kd','mon','pic'].includes(key)&&vw!=='tindak'?'':k;if(key==='ids'&&!k)f.ids=null;f.page=0;rerender();break}
+  case'kj1':{const f=F('database');f.st='aktif';f.kjx='1';f.page=0;go('database');break}
+  case'ftog2':{const [vw,key]=v.split('.');const f=F(vw);f[key]=!f[key];rerender();break}
+  case'fset':{const [vw,key]=v.split('.');const f=F(vw);if(key==='incx')f.inc=k==='1'?true:k==='a'?'absen':false;else if(key==='st'&&k==='all')f.st='';else f[key]=f[key]===k&&['tr','kd','mon','pic'].includes(key)&&vw!=='tindak'?'':k;if(key==='ids'&&!k)f.ids=null;f.page=0;rerender();break}
   case'freset':{const f=F(v);Object.keys(f).forEach(x=>{if(!['sort','dir','inc'].includes(x))delete f[x]});rerender();break}
   case'page':F(v).page=+k;rerender();scrollTo(0,$('.tbl-wrap')?.getBoundingClientRect().top+scrollY-120||0);break;
   case'sort':{const f=F(v);if(f.sort===k)f.dir=-(f.dir||1);else{f.sort=k;f.dir=(k==='name'||k==='delta')?1:-1}f.page=0;rerender();break}
@@ -141,6 +143,7 @@ function detect(wb,fname){const N=wb.SheetNames;{const p6=p6Detect(wb,fname);if(
     if(/(^|\|)ID(\||$)/.test(t)&&/STATUS FOLLOW|\|PIC\|/.test('|'+t+'|'))return{type:'followup',rows:a};
     if(/GET MEMBER/.test(t)&&/SURVEYOR/.test(t))return{type:'mapping',payload:{sheets:{main:a}}};
     if(/JENIS SLEEPER/.test(t))return{type:'lms',payload:{sheets:{main:a}}};
+    if(/PPOB|MITRA/i.test(fname)&&/MEMBER/.test(t)&&/KOORDINAT|KUNJ/.test(t))return{type:'ppob',payload:{sheets:{[/HOREKA/i.test(fname)?'HOREKA':'REGULER']:a}}};
     if(/KUNJ TERAKHIR|KUNJ DARI GO/.test(t))sleepCand=sleepCand||a;
     if(/MASTER PENDAFTARAN|TITIK KOORDINAT/.test(t)&&/SURVEYOR/.test(t))return{type:'survey',payload:{sheets:{main:stripNik(a)}}};
     if(/\bPLU\b/.test(t)&&/GROSS|SALES/.test(t))return{type:'prod',aoa:a};
@@ -178,6 +181,15 @@ function parseStrukAoa(a,fname){const ix=strukIdx(a);const chOf=v=>/KLIK|ONLINE|
   const daily=Object.entries(day).filter(([d])=>d.startsWith(p||'')).sort().map(([d,x])=>[d,Math.round(x.g),Math.round(x.mg),x.rc.size,x.ret,Math.round(x.k),Math.round(ix.ch>=0?x.t:x.g),x.m.size]);
   return{p,days,rows,daily,ch:ix.ch>=0?Object.fromEntries(Object.entries(ch).map(([k,y])=>[k,[Math.round(y[0]),y[1],Math.round(y[2]),y[3].size]])):null,n,ret,hasDate:ix.dt>=0,hasCh:ix.ch>=0,noDate:ix.dt<0,kind:'struk'}}
 /* nama file ekspor sistem: "Per_Member_20261101 - 20261122" → bulan 2026-11, data s/d tgl 22 */
+/* Pengaman upload sales (5 Des 2026: file "Per_Struk_20261101 - 20261130 (1).xlsx" ternyata berisi data 1–4 Des dan menimpa November).
+   Ditolak bila (a) isinya sama dengan bulan lain yang sudah ada, atau (b) jauh lebih kecil dari data bulan yang sama padahal cakupan tanggalnya sama/lebih panjang. */
+function histGuard(h){const rows=h&&h.rows||[];if(rows.length<30)return null;const lbl=k=>periodLabelKey(k),rp=v=>'Rp'+fmtN(Math.round(v/1e6))+' jt',sum=a=>sumBy(a,r=>r[1]||0);
+  const by=new Map(rows.map(r=>[U(r[0]),r[1]]));
+  for(const k of Object.keys(S.raw).filter(k=>/^hist-/.test(k)&&k!=='hist-'+h.p)){const o=S.raw[k];if(!o||!o.rows||o.rows.length<30)continue;let same=0;for(const r of o.rows){const g=by.get(U(r[0]));if(g!=null&&Math.abs(g-r[1])<=1)same++}
+    const pct=same/Math.min(rows.length,o.rows.length);if(pct>=.8)return`isi file ini ${Math.round(pct*100)}% sama (member & nilai sales) dengan data ${lbl(o.p)} yang sudah ada, padahal terbaca sebagai ${lbl(h.p)}. Kemungkinan nama/tanggal file salah. Data ${lbl(h.p)} TIDAK diubah — periksa isi file lalu unggah ulang dengan nama file yang benar.`}
+  const ex=S.raw['hist-'+h.p];if(ex&&ex.rows&&ex.rows.length>=30){const g0=sum(ex.rows),g1=sum(rows);
+    if(ex.days&&h.days&&h.days>=ex.days&&g1<g0*.5)return`data baru ${lbl(h.p)} (${rp(g1)}, ${fmtN(rows.length)} member, s/d tgl ${h.days}) jauh lebih kecil dari data yang sudah ada (${rp(g0)}, ${fmtN(ex.rows.length)} member, s/d tgl ${ex.days}) padahal cakupan tanggalnya sama/lebih panjang. Kemungkinan isi file bukan ${lbl(h.p)}. Data TIDAK diubah.`}
+  return null}
 function rangeFromName(n){const m=String(n).match(/(20\d\d)(\d\d)(\d\d)\D+(20\d\d)(\d\d)(\d\d)/);return m?{p:`${m[4]}-${m[5]}`,days:+m[6]}:null}
 function parseHistAoa(a,fname){const ix0=strukIdx(a);const hi=ix0.hi;const h=a[hi]||[];const ix={kode:ix0.kode,nama:ix0.nama,sub:ix0.sub,gross:ix0.gross,mg:hdrIdx(h,/^MARGIN/),st:hdrIdx(h,/STRUK/),kj:hdrIdx(h,/KUNJUNGAN|^KUNJ(?!.*(TERAKHIR|GO))/),last:hdrIdx(h,/TERAKHIR/)};
   const rows=[];let mx=null;for(let i=hi+1;i<a.length;i++){const r=a[i];if(!r||r[ix.kode]==null||r[ix.kode]===''||/TOTAL/i.test(String(r[ix.kode])))continue;const d=toDate(r[ix.last]);if(d&&(!mx||d>mx))mx=d;rows.push([String(r[ix.kode]),Math.round(num(r[ix.gross])),Math.round(num(r[ix.mg])),num(r[ix.st]),num(r[ix.kj]),d?d.getDate():0,ix.nama>=0?String(r[ix.nama]||''):'',ix.sub>=0?String(r[ix.sub]||''):''])}
@@ -190,22 +202,23 @@ function parseProdAoa(a,fname){const hi=findHdrRow(a,[/PLU/]);const h=a[hi];cons
   return{p:periodFromName(fname),rows,hasMem:ix.mem>=0}}
 async function handleFiles(files){const sync=()=>{const b=$('#upStatus');if(b)b.innerHTML=upLogHtml()};
   for(const f of files){const line={cls:'alert',t:`Membaca ${f.name}…`};S.upLog.unshift(line);sync();const set=(t,c)=>{line.t=t;if(c)line.cls=c;sync()};
-    try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const d=detect(wb,f.name);
+    try{await needLib('xlsx');const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const d=detect(wb,f.name);
       if(!d){set(`${f.name}: membaca isi file…`);const n=await smartImport(f,wb.SheetNames.map(sn=>[sn,aoaOf(wb.Sheets[sn])]),f.name);if(n==null){set(`${f.name}: dibatalkan.`,'alert red')}else set(`✓ ${f.name}: ${fmtN(n)} baris diproses otomatis.`);continue}
       if(/^p6/.test(d.type)){await p6Import(d,f.name,set);continue}
       if(d.type==='picmap'){set(`${f.name}: pembagian PIC ${d.payload.a.length} advisor, ${fmtN(d.payload.m.length)} member. Menyimpan…`);await saveDataset('picmap',d.payload,f.name);set(`✓ ${f.name}: PIC semua project (kecuali Loyalty Targetan) diperbarui dari ${d.payload.a.length} advisor.`);continue}
       if(d.type==='followup'){const n=await importFollowup(d.rows);set(`✓ ${f.name}: ${n} baris PIC/status/catatan diperbarui.`);continue}
       if(d.type==='hist'||d.type==='prod'){const h0=d.type==='hist'?parseHistAoa(d.aoa,f.name):parseProdAoa(d.aoa,f.name);if(!h0.p||(d.type==='prod'&&!h0.hasMem)){set(`${f.name}: periksa pemetaan kolom…`);const n=await smartImport(f,wb.SheetNames.map(sn=>[sn,aoaOf(wb.Sheets[sn])]),f.name);set(n==null?`${f.name}: dibatalkan.`:`✓ ${f.name}: ${fmtN(n)} baris diproses.`,n==null?'alert red':null);continue}}
       if(d.type==='struk'){const h=parseStrukAoa(d.aoa,f.name);if(!h.p||!h.rows.length){set(`${f.name}: kolom kode member / gross per struk tidak terbaca.`,'alert red');continue}
-        set(`${f.name}: sales per struk ${h.p}, ${fmtN(h.n)} baris → ${fmtN(h.rows.length)} member. Menyimpan…`);await saveDataset('hist-'+h.p,h,f.name);
+        {const ge=histGuard(h);if(ge){set(`${f.name}: ⚠ ${ge}`,'alert red');continue}}set(`${f.name}: sales per struk ${h.p}, ${fmtN(h.n)} baris → ${fmtN(h.rows.length)} member. Menyimpan…`);await saveDataset('hist-'+h.p,h,f.name);
         set(`✓ ${f.name}: sales per STRUK ${periodLabelKey(h.p)} s/d tgl ${h.days||'?'} · ${fmtN(sumBy(h.rows,r=>r[3]))} struk → ${fmtN(h.rows.length)} member${h.hasDate?'':' · tanpa kolom tanggal: tgl belanja terakhir diperkirakan dari data sebelumnya'}${h.hasCh?' · kanal Klik/Toko terbaca':' · ⚠ kolom kanal Klik/Toko tidak ditemukan'}.`);continue}
       if(d.type==='hist'){const h=parseHistAoa(d.aoa,f.name);
         if(!h.p||!h.rows.length){set(`${f.name}: kolom kode member / nilai sales per member tidak terbaca (0 baris) — data sales tidak diubah.`,'alert red');continue}
-        set(`${f.name}: sales per member ${h.p}, ${h.rows.length} member. Menyimpan…`);await saveDataset('hist-'+h.p,h,f.name);set(`✓ ${f.name}: sales per MEMBER (rekap) ${periodLabelKey(h.p)}${h.days?' s/d tgl '+h.days:''} diperbarui (${h.rows.length} member).`);continue}
+        {const ge=histGuard(h);if(ge){set(`${f.name}: ⚠ ${ge}`,'alert red');continue}}set(`${f.name}: sales per member ${h.p}, ${h.rows.length} member. Menyimpan…`);await saveDataset('hist-'+h.p,h,f.name);set(`✓ ${f.name}: sales per MEMBER (rekap) ${periodLabelKey(h.p)}${h.days?' s/d tgl '+h.days:''} diperbarui (${h.rows.length} member)${h.rows.some(r=>r[5]>0)?'':` · ⚠ file per member tanpa kolom tgl belanja terakhir: member yang belanja dianggap belanja s/d tgl ${h.days||'akhir file'} (perkiraan). Untuk Project 4 yang tepat, unggah juga file Per_Struk bulan ini`}.`);continue}
       if(d.type==='prod'){const h=parseProdAoa(d.aoa,f.name);if(!h.p){set(`${f.name}: bulan tidak terbaca dari nama file.`,'alert red');continue}if(!h.hasMem){set(`${f.name}: kolom jumlah MEMBER tidak ditemukan.`,'alert red');continue}
         set(`${f.name}: produk ${h.p}, ${h.rows.length} item. Menyimpan…`);await saveDataset('prod-'+h.p,h,f.name);set(`✓ ${f.name}: produk ${periodLabelKey(h.p)} diperbarui (${h.rows.length} item).`);continue}
       if(d.type==='survey'&&S.raw.survey)d.payload=mergeSurvey(S.raw.survey,d.payload);
-      const parsed={loyalty:parseLoyalty,sleepers:parseSleepers,mapping:parseMapping,survey:parseSurvey,lms:parseLms,zumba:parseZumba,klikturun:parseKlikTurun,svklik:parseSvk}[d.type](d.payload);const n=(parsed.members||parsed.rows||[]).length;
+      if(d.type==='ppob'&&S.raw.ppob&&S.raw.ppob.sheets){const sameMon=(a,b)=>{const m=s=>(String(s||'').toLowerCase().match(/(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\D*(20\d\d)?/)||[''])[0];return m(a)&&m(a)===m(b)};if(sameMon(S.raw.ppob.fileName,f.name))d.payload={sheets:{...S.raw.ppob.sheets,...d.payload.sheets}}}
+      const parsed={loyalty:parseLoyalty,sleepers:parseSleepers,mapping:parseMapping,survey:parseSurvey,lms:parseLms,zumba:parseZumba,klikturun:parseKlikTurun,svklik:parseSvk,ppob:parsePpob}[d.type](d.payload);const n=(parsed.members||parsed.rows||[]).length;
       if(!n){set(`${f.name}: terbaca sebagai ${DS_INFO[d.type].l} tapi tidak ada baris data.`,'alert red');continue}
       set(`${f.name}: ${DS_INFO[d.type].l}, ${n} baris. Menyimpan…`);await saveDataset(d.type,{...d.payload},f.name);set(`✓ ${f.name}: ${DS_INFO[d.type].l} diperbarui (${n} baris).`);
     }catch(err){if(err.imp)line.imp=err.imp;set(`${f.name}: ${err.code||err.message}`,'alert red')}}
@@ -227,8 +240,9 @@ function applyOverlays(){restoreBase();
     const bi=D.base.periods.indexOf(h.p);const est=(r,o)=>{if(!(h.noDate||h.hasDate===false)||bi<0)return o;const m=D.byCode[U(r[0])];if(!m||m.i>=D.base.memLen)return o;const q=m.i*D.base.P+bi,bs=D.base.STK[q];
       // file per struk tanpa kolom tanggal: struk tidak bertambah dari data sebelumnya → tgl terakhir & kunjungan tetap; bertambah → belanja di sisa hari (perkiraan)
       return r[3]<=bs&&r[1]<=D.base.G[q]+1?{...o,lastDay:D.base.LD[q],kunj:D.base.KJ[q]}:{...o,kunj:D.base.KJ[q]+Math.max(1,r[3]-bs)}};
-    applyHistOverlay(p,h.rows.map(r=>est(r,{code:r[0],gross:r[1],margin:r[2],struk:r[3],kunj:r[4],lastDay:r[5],name:r[6],sub:r[7]})));
-    if(h.days)D.pdays[p]=h.days;const A=D.agg.monthly[p];A.gross=sumBy(h.rows,r=>r[1]);A.margin=sumBy(h.rows,r=>r[2]);A.members=h.rows.filter(r=>r[1]>0).length;A.receipts=sumBy(h.rows,r=>r[3]);A.days=D.pdays[p];if(!A.net)A.net=A.gross*0.93;
+    // file sales per MEMBER tanpa kolom tgl belanja terakhir: member yang belanja bulan itu dianggap belanja s/d tgl akhir file (perkiraan, sama seperti file per struk tanpa tanggal) — permintaan pengguna 5 Des
+    applyHistOverlay(p,h.rows.map(r=>est(r,{code:r[0],gross:r[1],margin:r[2],struk:r[3],kunj:r[4],lastDay:r[5]||(h.kind==='member'&&r[1]>0&&h.days?h.days:0),name:r[6],sub:r[7]})));
+    if(h.days)D.pdays[p]=h.days;const A=D.agg.monthly[p];const nr=A.net>0&&A.gross>0?Math.min(1,A.net/A.gross):0.93;A.gross=sumBy(h.rows,r=>r[1]);A.margin=sumBy(h.rows,r=>r[2]);A.members=h.rows.filter(r=>r[1]>0).length;A.receipts=sumBy(h.rows,r=>r[3]);A.days=D.pdays[p];A.net=A.gross*nr;/* netto ikut skala sales baru (dulu netto lama s/d tgl 15 tetap dipakai → margin/netto Nov salah) */
     if(h.ch)A.ch=h.ch;else if(A.ch){const bi=D.base.periods.indexOf(h.p);A.chDays=bi>=0?D.base.pdays[bi]:null}
     if(h.daily&&h.daily.length){const ds=new Set(h.daily.map(x=>x[0]));D.agg.daily=D.agg.daily.filter(x=>!ds.has(x[0])).concat(h.daily.map(x=>[...x])).sort((x,y)=>x[0].localeCompare(y[0]))}
     if(p===D.P-1&&h.days){const [y,m]=h.p.split('-').map(Number);D.asOf=new Date(y,m-1,h.days)}});
@@ -253,7 +267,7 @@ function applyOverlays(){restoreBase();
 /* ===== boot ===== */
 (async function boot(){shell();
   const h=location.hash.slice(1);if(VIEWS[h])S.view=h;
-  $('#main').innerHTML='<div class="loading"><div class="spin"></div><b>Menyiapkan database Member Merah…</b><span class="mut">12 ribu member · 23 bulan sales · peta</span></div>';
+  $('#main').innerHTML='<div class="loading"><div class="spin"></div><b>Menyiapkan database Member Merah…</b><span class="mut">Member Merah · sales · peta</span></div>';
   try{const [mem,agg,rkm,proj]=await Promise.all(['members','agg','rkm','projects'].map(n=>getData(n)));
     D.agg=agg;loadMembers(mem);D.rkm=rkm.map(r=>({code:String(r[0]),name:r[1],date:r[2],pic:r[3],type:r[4],issues:r[5],notes:r[6]||'',matched:r[9],sum:r[10]||''}));D.rkm.sort((a,b)=>a.date.localeCompare(b.date));
     D.rkmBy={};D.rkm.forEach(r=>{(D.rkmBy[U(r.code)]=D.rkmBy[U(r.code)]||[]).push(r)});
@@ -265,6 +279,10 @@ function applyOverlays(){restoreBase();
     S.per=D.P-2;S.cmp=D.P-3;compute();buildProjects();rerender();
     ensureProd(S.per).then(()=>{if(S.view==='ringkasan'){const t=$('#topProd');if(t)t.innerHTML=topProdHtml(8)}});
   }catch(err){console.error(err);$('#main').innerHTML=err.code==='insecure'?`<div class="card empty"><b>Buka dashboard lewat alamat https://</b><p class="mut">Data terenkripsi dan GPS hanya bisa dibuka di koneksi aman. Ganti awalan http:// menjadi https:// pada alamat situs.</p></div>`:err.code==='copy'?`<div class="card empty"><b>Ini salinan dashboard.</b><p class="mut">Data Member Merah Indogrosir Pekanbaru hanya terbuka di tautan dashboard asli.</p></div>`:err.code==='signin'?`<div class="card empty"><b>Masuk ke claude.ai dulu untuk membuka data</b><p class="mut">Data Member Merah disimpan aman di database dashboard dan hanya terbuka untuk akun claude.ai yang sudah masuk (akun gratis cukup). Masuk / login di claude.ai pada browser ini, lalu buka lagi tautan dashboard.</p><button class="btn pri" onclick="location.reload()">Coba lagi</button></div>`:`<div class="card empty"><b>Data tidak bisa dimuat.</b><p class="mut">Data dashboard ini hanya tersedia di tautan asli Member Merah Indogrosir Pekanbaru. (${esc(err.message)})</p><button class="btn pri" onclick="location.reload()">Coba lagi</button></div>`;return}
+  setTimeout(loadHist2324,300);
   initCaps().then(()=>{S._capsDone=true;rerender();setTimeout(migrateBase,1500)});
 })();
+/* periode Jan 2023 – Des 2024: dimuat di latar agar halaman pertama cepat tampil di HP */
+async function loadHist2324(){if(D._h23)return;D._h23=1;try{const H=await getEnc('hist2324');restoreBase();const K=prependHist(H);if(!K)return;snapBase();applyOverlays();
+  if(S.per!=null){S.per+=K;S.cmp+=K}compute();buildProjects();rerenderSoft();if(S.drawerId)openDrawer(S.drawerId)}catch(e){D._h23=0;console.warn('hist2324',e&&e.message)}}
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS[h]&&h!==S.view)go(h)});

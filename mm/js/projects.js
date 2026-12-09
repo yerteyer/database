@@ -127,7 +127,7 @@ function lastRkm(code){const l=D.rkmBy[U(code)];return l&&l.length?l[l.length-1]
    Baris uji "Tes" diabaikan. Hanya Tanggal RKM 1 Nov s/d RKM terakhir (tidak lewat hari ini) yang dihitung. */
 const RKM_FROM='2026-11-01';
 /* awal hitung kunjungan per project: P5 mengikuti bulan promo (Des → 1 Des), project lain 1 Nov */
-const rkmFromOf=e=>e&&e.src==='LMS'?LMS.rkmFrom:RKM_FROM;
+const rkmFromOf=e=>e&&e.src==='LMS'?LMS.rkmFrom:e&&e.src==='PPB'?ppobPeriod().from:RKM_FROM;
 const nmKey=s=>U(s).replace(/^[_*\s]+/,'').replace(/[^A-Z0-9]/g,'');
 const ownKey=s=>nmKey(String(s||'').split('(')[0]);
 const okCode=c=>/^[A-Z0-9]{5,6}$/.test(c)&&!/^0+$/.test(c);
@@ -143,7 +143,7 @@ function rkmBrief(r){if(!r)return'';if(r.sum)return r.sum;
   return String(r.issues||'').split(',').map(x=>x.replace(/^\s*\d+\.\s*/,'').trim()).filter(Boolean).join(', ')}
 /* toko kecil di Project Klik: hanya kunjungan tim Klik + SPV Klik yang dihitung */
 /* Jenis RKM yang sesuai tiap project: kunjungan dengan jenis ini diutamakan; bila tidak ada, kunjungan jenis lain tetap dihitung */
-const RKM_PREF={SVK:/AKTIVASI/,LOY:/LOYALTY|REGULER/,SVY:/AKTIVASI/,MAP:/AKTIVASI/,LMS:/TIDUR/,SLP:/PROJECT KLIK|BELUM BELANJA|TIDUR/,KTR:/PROJECT KLIK|TURUN|BELUM BELANJA|REGULER/};
+const RKM_PREF={SVK:/AKTIVASI/,LOY:/LOYALTY|REGULER/,SVY:/AKTIVASI/,MAP:/AKTIVASI/,LMS:/TIDUR/,PPB:/PPOB|MITRA|AKTIVASI/,SLP:/PROJECT KLIK|BELUM BELANJA|TIDUR/,KTR:/PROJECT KLIK|TURUN|BELUM BELANJA|REGULER/};
 /* Project Admin (luar 15 km, PIC ADMIN): selain RKM, catatan admin (kendala, janji, hasil) atau status janji/berhasil/tidak berminat
    dihitung "sudah dikunjungi" — hanya untuk member PIC ADMIN (permintaan pengguna 2 Des) */
 const ADM_DONE=new Set(['Janji belanja / aktivasi','Berhasil','Tidak berminat']);
@@ -234,9 +234,26 @@ function svkClean(o){const all=o.rows;const memOf=e=>e.code||(e.m&&e.m.code)||((
 function memEnt(m){return{id:m.id,src:'MEM',code:m.code,name:m.name,m,coord:m.coord,phone:m.phone,kel:title(m.vil),kec:title(m.dist),addr:m.addr,seg:m.seg,sub:m.sub}}
 function entOf(id){if(!id)return null;if(D.M.byId&&D.M.byId[id])return D.M.byId[id];if(id.startsWith('M-')){const m=D.mem.find(x=>x.id===id);return m?memEnt(m):null}return null}
 
+/* ===== Project 7 · Aktivasi Mitra Indogrosir (PPOB): file "AKTIVASI PPOB MM REGULER/HOREKA <BULAN> <TAHUN>" (permintaan 9 Des 2026).
+   Satu sheet per jenis (REGULER / HOREKA). Member di luar 15 km dari IGR Pekanbaru → PIC ADMIN (lewat menu Admin). */
+const PPOB_JENIS=['REGULER','HOREKA'];
+function ppobPeriod(){const fn=String(S.meta&&S.meta.ppob&&S.meta.ppob.fileName||'').toLowerCase();const mi=BLN_ID.findIndex(b=>fn.includes(b));const y=+((fn.match(/20\d\d/)||[])[0]||TODAY.getFullYear());
+  const m=mi>=0?mi:TODAY.getMonth();return{y,mi:m,from:`${y}-${String(m+1).padStart(2,'0')}-01`,lbl:title(BLN_ID[m])+' '+y}}
+function parsePpob(ds){const out={rows:[],ok:false};const sh=ds&&ds.sheets;if(!sh)return out;const seen={};
+  for(const [sk,A] of Object.entries(sh)){if(!Array.isArray(A))continue;const hi=findHdrRow(A,[/MEMBER/,/KOORDINAT|KUNJ/]);if(hi<0)continue;const h=A[hi];
+    const ix={sub:hdrIdx(h,/^SUB/),mem:hdrIdx(h,/^MEMBER$|KODE MEMBER/),nama:hdrIdx(h,/NAMA/),al:hdrIdx(h,/ALAMAT/),kel:hdrIdx(h,/KELURAHAN/),kec:hdrIdx(h,/KECAMATAN/),kota:hdrIdx(h,/^KOTA/),hp:hdrIdx(h,/NO HP|HP/),segm:hdrIdx(h,/SEGMENTASI/),kgo:hdrIdx(h,/DARI GO/),last:hdrIdx(h,/KUNJ TERAKHIR/),reg:hdrIdx(h,/REGISTRASI/),co:hdrIdx(h,/KOORDINAT/),pic:hdrIdx(h,/^PIC|ADVISOR/)};
+    for(let i=hi+1;i<A.length;i++){const r=A[i];if(!r||r[ix.mem]==null||r[ix.mem]==='')continue;const code=String(r[ix.mem]).trim();const m=D.byCode[U(code)]||null;
+      const sub=String(r[ix.sub]??(m&&m.sub)??'');const jenis=/HOREKA/.test(U(sk))?'HOREKA':/REGULER/.test(U(sk))?'REGULER':(segFromSub(sub)||'REGULER');
+      let id='PP-'+safeId(code);if(seen[id])continue;seen[id]=1;const kota=ix.kota>=0?String(r[ix.kota]||''):'';
+      const e=ent({id,src:'PPB',code,name:String(r[ix.nama]||'').trim(),addr:r[ix.al]||'',kel:title(r[ix.kel]||''),kec:title(r[ix.kec]||''),city:title(kota),phone:phone62(r[ix.hp]),coord:parseCoord(r[ix.co]),tier:r[ix.segm]||'',
+        kgo:num(r[ix.kgo]),last:toDate(r[ix.last]),reg:toDate(r[ix.reg]),jenis,sub,seg:jenis==='HOREKA'?'HOREKA':(segFromSub(sub)||'REGULER'),pic:ix.pic>=0?U(r[ix.pic]||''):'',m});
+      e.lastBuy=m?lastBuy(m):null;out.rows.push(e)}}
+  out.ok=out.rows.length>0;return out}
+
 function buildProjects(){
   const raw=S.raw;D.M.loy=parseLoyalty(raw.loyalty);D.M.slp=parseSleepers(raw.sleepers);D.M.map=parseMapping(raw.mapping);D.M.svy=parseSurvey(raw.survey);D.M.svyTolak=[];D.M.svy.rows.forEach(r=>{if(!r.pending)return;const v=lastAktivasi(r);if(fixTolak(v)){r.pending=false;r.tolakRkm=v;D.M.svyTolak.push(r)}});D.M.lms=parseLms(raw.lms);if(D.mapExtra&&D.mapExtra.length){D.M.map.rows=[...D.M.map.rows,...D.mapExtra]}
   if(LMS.period==='2026-11')D.M.lms.rows=D.M.lms.rows.filter(e=>!MYMAPS_OUT.lms.has(U(e.code)));D.M.svy.rows=D.M.svy.rows.filter(e=>!MYMAPS_OUT.svy.has(e.id));
+  D.M.ppob=parsePpob(raw.ppob);
   applyExcelPic();
   D.M.byId={};[...D.M.loy.members,...D.M.slp.rows,...D.M.map.rows,...D.M.svy.rows,...D.M.lms.rows].forEach(e=>{D.M.byId[e.id]=D.M.byId[e.id]||e});
   D.M.projOf={};const tag=(id,t)=>{(D.M.projOf[id]=D.M.projOf[id]||[]).push(t)};
@@ -244,8 +261,9 @@ function buildProjects(){
   D.M.zb=parseZumba(raw.zumba);D.M.zb.rows.forEach(e=>{D.M.byId[e.id]=e;tag(e.id,'Undangan Zumba')});
   D.M.ktr=parseKlikTurun(raw.klikturun);D.M.ktr.rows.forEach(e=>{D.M.byId[e.id]=e;tag(e.id,'Klik · turun Sep→Okt')});
   D.M.svk=parseSvk(raw.svklik);svkLink(D.M.svk.rows);svkClean(D.M.svk);D.M.svk.rows.forEach(e=>{D.M.byId[e.id]=e;tag(e.id,'Survey apps Klik')});
+  D.M.ppob.rows.forEach(e=>{D.M.byId[e.id]=e;tag(e.id,'Aktivasi PPOB')});
   D.M.kecil=buildKecil();D.M.kecil.forEach(e=>tag(e.id,'Klik · toko kecil'));
-  [...D.M.svy.rows,...D.M.slp.rows,...((D.M.ktr&&D.M.ktr.rows)||[]),...D.M.kecil,...D.M.lms.rows,...D.M.svk.rows].forEach(e=>{e.admScope=1});
+  [...D.M.svy.rows,...D.M.slp.rows,...((D.M.ktr&&D.M.ktr.rows)||[]),...D.M.kecil,...D.M.lms.rows,...D.M.svk.rows,...D.M.ppob.rows].forEach(e=>{e.admScope=1});
   [...D.M.slp.rows,...((D.M.ktr&&D.M.ktr.rows)||[]),...D.M.kecil].forEach(e=>{e.klikProj=1});
   const pics=new Set();D.rkm.forEach(r=>r.pic&&pics.add(U(r.pic)));Object.values(D.M.byId).forEach(e=>e.pic&&pics.add(e.pic));Object.values(S.fu).forEach(f=>f&&f.pic&&pics.add(U(f.pic)));D.M.pics=[...pics].filter(Boolean).sort();
 }
@@ -281,8 +299,14 @@ function buildKecil(){D.M.klikVis=new Set([...(PICX?PICX.a.filter(a=>a.g==='KLIK
 /* gabungan member luar 15 km dari P3, P4, P5, P7 (satu baris per member; asal project dicatat di admProj) */
 function admRows(){const by=new Map();const add=(e,l)=>{if(!admKmOf(e))return;let w=by.get(e.id);if(!w){w=e;w.admProj=[];by.set(e.id,w)}if(!w.admProj.includes(l))w.admProj.push(l)};
   projRows('svy').forEach(e=>add(e,'P2 ACC belum aktivasi'));D.M.slp.rows.forEach(e=>add(e,'P3 Klik · belum belanja'));((D.M.ktr&&D.M.ktr.rows)||[]).forEach(e=>add(e,'P3 Klik · turun Sep→Okt'));
-  D.M.kecil.forEach(e=>add(e,'P3 Klik · toko kecil'));D.M.lms.rows.forEach(e=>add(e,'P4 Loyalty MM Sleepers'));D.M.svk.rows.forEach(e=>add(e,'P5 Survey apps Klik'));
+  D.M.kecil.forEach(e=>add(e,'P3 Klik · toko kecil'));D.M.lms.rows.forEach(e=>add(e,'P4 Loyalty MM Sleepers'));D.M.svk.rows.forEach(e=>add(e,'P5 Survey apps Klik'));((D.M.ppob&&D.M.ppob.rows)||[]).forEach(e=>add(e,'P7 Aktivasi PPOB'));
   return[...by.values()]}
+/* Poin IGR per member (file "data poin member di atas 200rb", 4 Des 2026): cocok lewat kode member, lalu No HP (poin sama untuk semua kode dengan No HP yang sama) */
+let POIN_IX=null;function poinIx(){const a=S.raw.poin&&S.raw.poin.sheets&&S.raw.poin.sheets.main;if(!a)return null;if(POIN_IX&&POIN_IX.a===a)return POIN_IX;const c={},p={};a.slice(1).forEach(r=>{const v=+r[2];if(!(v>0))return;if(r[0])c[U(r[0])]=v;const h=phone62(r[1]);if(h)p[h]=Math.max(p[h]||0,v)});return POIN_IX={a,c,p}}
+function poinOf(e){const x=poinIx();if(!x||!e)return null;const k=U(e.code||(e.m&&e.m.code)||e.memCode||'');if(k&&x.c[k]!=null)return x.c[k];const h=phone62((typeof phoneOf==='function'&&phoneOf(e))||e.phone||(e.m&&e.m.phone)||'');return h&&x.p[h]!=null?x.p[h]:null}
+/* poinTxt: angka poin; yang tidak ada di file poin = "-" (permintaan 4 Des 2026) */
+const poinTxt=e=>{const p=poinOf(e);return p!=null?p:'-'};
+const poinCell=e=>{const p=poinOf(e);return p!=null?`<b>${fmtN(p)}</b>`:'<span class="mut">-</span>'};
 /* Project 1 (Loyalty Targetan) & 6 (Zumba) dihapus dari menu 2 Des 2026; urutan baru 1–5 */
 const PROJ={
   map:{n:'Project 1',t:'Mapping Get Member',d:'Air Dingin & Air Putih',seg:true},
@@ -291,8 +315,9 @@ const PROJ={
   lms:{n:'Project 4',t:'Loyalty MM Sleepers',get d(){return`Promo ${LMS.range}`},seg:true},
   svk:{n:'Project 5',t:'Survey Apps Klik',d:'PIC = surveyor',seg:true},
   p6:{n:'Project 6',t:'Survey Harga Seasonal',d:'Harga kompetitor · semua mengisi',seg:false},
+  ppob:{n:'Project 7',t:'Aktivasi Mitra Indogrosir',get d(){return`PPOB · ${ppobPeriod().lbl}`},seg:true},
   adm:{n:'Admin',t:'Luar 15 km',d:'Dihubungi lewat WA',seg:false},
 };
-function projRows(p,o={}){if(p==='loy')return D.M.loy.members;if(p==='map')return D.M.map.rows.filter(r=>r.wil);if(p==='svy')return D.M.svy.rows.filter(r=>r.pending);if(p==='lms')return D.M.lms.rows;if(p==='zb')return(D.M.zb&&D.M.zb.rows)||[];if(p==='svk')return(D.M.svk&&D.M.svk.rows)||[];
+function projRows(p,o={}){if(p==='loy')return D.M.loy.members;if(p==='map')return D.M.map.rows.filter(r=>r.wil);if(p==='svy')return D.M.svy.rows.filter(r=>r.pending);if(p==='lms')return D.M.lms.rows;if(p==='zb')return(D.M.zb&&D.M.zb.rows)||[];if(p==='svk')return(D.M.svk&&D.M.svk.rows)||[];if(p==='ppob')return(D.M.ppob&&D.M.ppob.rows)||[];
   if(p==='adm')return admRows();
   if(p==='klik'){const s=o.sub||'slp';return s==='slp'?D.M.slp.rows:s==='turun'?((D.M.ktr&&D.M.ktr.rows)||[]):(D.M.kecil||[])}return[]}

@@ -42,7 +42,7 @@ function excelPic(e){if(!PICX)return{k:'',how:''};const code=e.code?U(e.code):''
   return{k:'',how:''}}
 /* terapkan ke project (kecuali Loyalty November) — PIC manual di follow-up tetap lebih kuat (lihat picOf) */
 function applyExcelPic(){setPicmap(S.raw.picmap);if(!PICX)return;const done=new Set();
-  for(const e of [...D.M.slp.rows,...D.M.map.rows,...D.M.svy.rows,...D.M.lms.rows]){if(done.has(e))continue;done.add(e);
+  for(const e of [...D.M.slp.rows,...D.M.map.rows,...D.M.svy.rows,...D.M.lms.rows,...((D.M.ppob&&D.M.ppob.rows)||[])]){if(done.has(e))continue;done.add(e);
     if(e.sv===undefined)e.sv=e.src==='MAP'||e.src==='SVY'?e.pic:'';if(e.picFile===undefined)e.picFile=e.src==='MAP'||e.src==='SVY'?'':e.pic;
     if(e.src==='MAP'&&MAP_PIC[e.wil]){e.pic=MAP_PIC[e.wil];e.picHow='wilayah '+title(e.wil);continue}
     const r=excelPic(e);e.pic=r.k||e.picFile||'';e.picHow=r.k?r.how:(e.pic?'file project':'')}}

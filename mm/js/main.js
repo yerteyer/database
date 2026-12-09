@@ -143,6 +143,7 @@ function detect(wb,fname){const N=wb.SheetNames;{const p6=p6Detect(wb,fname);if(
     if(/(^|\|)ID(\||$)/.test(t)&&/STATUS FOLLOW|\|PIC\|/.test('|'+t+'|'))return{type:'followup',rows:a};
     if(/GET MEMBER/.test(t)&&/SURVEYOR/.test(t))return{type:'mapping',payload:{sheets:{main:a}}};
     if(/JENIS SLEEPER/.test(t))return{type:'lms',payload:{sheets:{main:a}}};
+    if(/PPOB|MITRA/i.test(fname)&&/MEMBER/.test(t)&&/KOORDINAT|KUNJ/.test(t))return{type:'ppob',payload:{sheets:{[/HOREKA/i.test(fname)?'HOREKA':'REGULER']:a}}};
     if(/KUNJ TERAKHIR|KUNJ DARI GO/.test(t))sleepCand=sleepCand||a;
     if(/MASTER PENDAFTARAN|TITIK KOORDINAT/.test(t)&&/SURVEYOR/.test(t))return{type:'survey',payload:{sheets:{main:stripNik(a)}}};
     if(/\bPLU\b/.test(t)&&/GROSS|SALES/.test(t))return{type:'prod',aoa:a};
@@ -216,7 +217,8 @@ async function handleFiles(files){const sync=()=>{const b=$('#upStatus');if(b)b.
       if(d.type==='prod'){const h=parseProdAoa(d.aoa,f.name);if(!h.p){set(`${f.name}: bulan tidak terbaca dari nama file.`,'alert red');continue}if(!h.hasMem){set(`${f.name}: kolom jumlah MEMBER tidak ditemukan.`,'alert red');continue}
         set(`${f.name}: produk ${h.p}, ${h.rows.length} item. Menyimpan…`);await saveDataset('prod-'+h.p,h,f.name);set(`✓ ${f.name}: produk ${periodLabelKey(h.p)} diperbarui (${h.rows.length} item).`);continue}
       if(d.type==='survey'&&S.raw.survey)d.payload=mergeSurvey(S.raw.survey,d.payload);
-      const parsed={loyalty:parseLoyalty,sleepers:parseSleepers,mapping:parseMapping,survey:parseSurvey,lms:parseLms,zumba:parseZumba,klikturun:parseKlikTurun,svklik:parseSvk}[d.type](d.payload);const n=(parsed.members||parsed.rows||[]).length;
+      if(d.type==='ppob'&&S.raw.ppob&&S.raw.ppob.sheets){const sameMon=(a,b)=>{const m=s=>(String(s||'').toLowerCase().match(/(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\D*(20\d\d)?/)||[''])[0];return m(a)&&m(a)===m(b)};if(sameMon(S.raw.ppob.fileName,f.name))d.payload={sheets:{...S.raw.ppob.sheets,...d.payload.sheets}}}
+      const parsed={loyalty:parseLoyalty,sleepers:parseSleepers,mapping:parseMapping,survey:parseSurvey,lms:parseLms,zumba:parseZumba,klikturun:parseKlikTurun,svklik:parseSvk,ppob:parsePpob}[d.type](d.payload);const n=(parsed.members||parsed.rows||[]).length;
       if(!n){set(`${f.name}: terbaca sebagai ${DS_INFO[d.type].l} tapi tidak ada baris data.`,'alert red');continue}
       set(`${f.name}: ${DS_INFO[d.type].l}, ${n} baris. Menyimpan…`);await saveDataset(d.type,{...d.payload},f.name);set(`✓ ${f.name}: ${DS_INFO[d.type].l} diperbarui (${n} baris).`);
     }catch(err){if(err.imp)line.imp=err.imp;set(`${f.name}: ${err.code||err.message}`,'alert red')}}

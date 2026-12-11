@@ -224,10 +224,15 @@ function svkClean(o){const all=o.rows;const memOf=e=>e.code||(e.m&&e.m.code)||((
     if(c){e.memCode=c;mem.push(e)}else if(e.km==null||e.km>SVK_KM)far.push(e);else rest.push(e)});
   rest.sort((a,b)=>(!!b.sv-!!a.sv)||(+b.noSurvey||0)-(+a.noSurvey||0));const seen=new Set();
   rest=rest.filter(e=>{const ks=[e.phone&&'p:'+e.phone,e.owner&&e.toko&&'n:'+nmKey(e.owner)+'|'+nmKey(e.toko)].filter(Boolean);if(ks.some(x=>seen.has(x))){dup.push(e);return false}ks.forEach(x=>seen.add(x));return true});
-  rest.forEach(e=>{if(e.sv)return;const pk=top(kel[nk(e.kel)]),pc=pk?'':top(kec[nk(e.kec)]);e.svAuto=1;e.pic=pk||pc;
-    e.picHow=pk?'PIC RKM terbanyak di kelurahan '+e.kel:pc?'PIC RKM terbanyak di kecamatan '+e.kec:'';
-    if(!e.pic&&e.coord){let best=null,bd=1e9;(D.rkm||[]).forEach(r=>{const m=D.byCode[U(r.code)];if(!m||!m.coord||!r.pic||!okP(U(r.pic)))return;const d=kmFrom(e.coord,m.coord);if(d<bd){bd=d;best=r}});
-      if(best){e.pic=U(best.pic);e.picHow='PIC RKM terdekat ('+bd.toFixed(1).replace('.',',')+' km)'}}
+  /* calon MM Horeka hanya untuk Deni & Fitrah (permintaan pengguna 11 Des 2026): dipilih yang paling sering RKM di kelurahannya → kecamatan → RKM terdekat.
+     e.horPic = PIC Horeka yang disarankan (juga untuk calon Horeka yang surveyornya sudah terisi advisor reguler) */
+  const HOR_PICS=['DENI','FITRAH'];const topIn=(c,ok)=>{const t=c&&Object.entries(c).filter(([k])=>ok(k)).sort((x,y)=>y[1]-x[1])[0];return t?t[0]:''};
+  const pickPic=(e,ok)=>{const pk=topIn(kel[nk(e.kel)],ok),pc=pk?'':topIn(kec[nk(e.kec)],ok);let pic=pk||pc,how=pk?'PIC RKM terbanyak di kelurahan '+e.kel:pc?'PIC RKM terbanyak di kecamatan '+e.kec:'';
+    if(!pic&&e.coord){let best=null,bd=1e9;(D.rkm||[]).forEach(r=>{const m=D.byCode[U(r.code)];if(!m||!m.coord||!r.pic||!ok(U(r.pic)))return;const d=kmFrom(e.coord,m.coord);if(d<bd){bd=d;best=r}});
+      if(best){pic=U(best.pic);how='PIC RKM terdekat ('+bd.toFixed(1).replace('.',',')+' km)'}}
+    return{pic,how}};
+  rest.forEach(e=>{const hor=e.seg==='HOREKA';if(hor){const h=pickPic(e,k=>HOR_PICS.includes(k));e.horPic=h.pic||HOR_PICS[0];e.horHow=(h.pic?h.how+' · ':'')+'Horeka hanya Deni/Fitrah'}
+    if(e.sv)return;e.svAuto=1;if(hor){e.pic=e.horPic;e.picHow=e.horHow}else{const g=pickPic(e,okP);e.pic=g.pic;e.picHow=g.how}
     nosv.push(e)});
   rest.sort((a,b)=>((b.tgl||0)-(a.tgl||0))||(+b.noSurvey||0)-(+a.noSurvey||0));
   o.rows=rest;o.drop={mem,nosv,far,dup,total:all.length}}

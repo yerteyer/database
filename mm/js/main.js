@@ -76,7 +76,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
   case'kj-clear':F('kunjungan').kd='';F('kunjungan').mon='';rerender();break;
   case'kecf':F('penurunan').kec=F('penurunan').kec===k?'':k;F('penurunan').page=0;rerender();break;
   case'proj':{const f=F('project');f.p=k;f.page=0;f.st='';f.q='';f.cat='';f.jenis='';f.lst='';f.sort=null;S.sel.clear();if(S.view!=='project')go('project');else rerender();break}
-  case'pseg':{const f=F('project');f.seg=f.seg||{};f.seg[f.p||'map']=k;f.page=0;rerender();break}
+  case'pseg':{const f=F('project');f.seg=f.seg||{};f.seg[f.p||'svy']=k;f.page=0;rerender();break}
   case'ppic':{const f=F('project');f.pic=f.pic===k?'':k;f.vis='';f.page=0;S.sel.clear();rerender();break}
   case'pvis':{const f=F('project');f.vis=v||'';f.page=0;S.sel.clear();rerender();break}
   case'pzst':{const f=F('project');f.zst=f.zst===k?'':k;f.page=0;rerender();break}
@@ -213,7 +213,7 @@ async function handleFiles(files){const sync=()=>{const b=$('#upStatus');if(b)b.
         set(`✓ ${f.name}: sales per STRUK ${periodLabelKey(h.p)} s/d tgl ${h.days||'?'} · ${fmtN(sumBy(h.rows,r=>r[3]))} struk → ${fmtN(h.rows.length)} member${h.hasDate?'':' · tanpa kolom tanggal: tgl belanja terakhir diperkirakan dari data sebelumnya'}${h.hasCh?' · kanal Klik/Toko terbaca':' · ⚠ kolom kanal Klik/Toko tidak ditemukan'}.`);continue}
       if(d.type==='hist'){const h=parseHistAoa(d.aoa,f.name);
         if(!h.p||!h.rows.length){set(`${f.name}: kolom kode member / nilai sales per member tidak terbaca (0 baris) — data sales tidak diubah.`,'alert red');continue}
-        {const ge=histGuard(h);if(ge){set(`${f.name}: ⚠ ${ge}`,'alert red');continue}}set(`${f.name}: sales per member ${h.p}, ${h.rows.length} member. Menyimpan…`);await saveDataset('hist-'+h.p,h,f.name);set(`✓ ${f.name}: sales per MEMBER (rekap) ${periodLabelKey(h.p)}${h.days?' s/d tgl '+h.days:''} diperbarui (${h.rows.length} member)${h.rows.some(r=>r[5]>0)?'':` · ⚠ file per member tanpa kolom tgl belanja terakhir: member yang belanja dianggap belanja s/d tgl ${h.days||'akhir file'} (perkiraan). Untuk Project 4 yang tepat, unggah juga file Per_Struk bulan ini`}.`);continue}
+        {const ge=histGuard(h);if(ge){set(`${f.name}: ⚠ ${ge}`,'alert red');continue}}set(`${f.name}: sales per member ${h.p}, ${h.rows.length} member. Menyimpan…`);await saveDataset('hist-'+h.p,h,f.name);set(`✓ ${f.name}: sales per MEMBER (rekap) ${periodLabelKey(h.p)}${h.days?' s/d tgl '+h.days:''} diperbarui (${h.rows.length} member)${h.rows.some(r=>r[5]>0)?'':` · ⚠ file per member tanpa kolom tgl belanja terakhir: member yang belanja dianggap belanja s/d tgl ${h.days||'akhir file'} (perkiraan). Untuk Project 3 yang tepat, unggah juga file Per_Struk bulan ini`}.`);continue}
       if(d.type==='prod'){const h=parseProdAoa(d.aoa,f.name);if(!h.p){set(`${f.name}: bulan tidak terbaca dari nama file.`,'alert red');continue}if(!h.hasMem){set(`${f.name}: kolom jumlah MEMBER tidak ditemukan.`,'alert red');continue}
         set(`${f.name}: produk ${h.p}, ${h.rows.length} item. Menyimpan…`);await saveDataset('prod-'+h.p,h,f.name);set(`✓ ${f.name}: produk ${periodLabelKey(h.p)} diperbarui (${h.rows.length} item).`);continue}
       if(d.type==='survey'&&S.raw.survey)d.payload=mergeSurvey(S.raw.survey,d.payload);

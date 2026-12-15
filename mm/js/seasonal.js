@@ -1,5 +1,5 @@
 'use strict';
-/* ===== Project 6 · Survey Harga Seasonal =====
+/* ===== Project 5 · Survey Harga Seasonal =====
    Tim mengisi harga kompetitor per PLU per CTN (sejak 4 Des 2026; isian PCS lama tetap dihitung × frac) + foto label harga.
    Data IGR dari upload Stok01_IGR & Bahan_POP_MM (Update data, pemilik); rumus sama persis dengan file SURVEY_HARGA_SEASONAL:
    termurah, IGR MURAH/MAHAL, MENDUKUNG/TDK MENDUKUNG, selisih. PPN acost 11%.
@@ -85,7 +85,7 @@ function p6Card(o,toko,st){const all=st||p6Stores();const cs=toko?all.filter(x=>
    <div class="p6-in${cs.length===1?' one':''}">${cs.map(([c,,l])=>p6Inp(o,c,l)).join('')}</div>
    <div class="p6-r" id="p6r-${o.plu}">${p6Sum(o)}</div></div>`}
 function p6View(){const f=F('p6');if(f.toko==null){try{f.toko=localStorage.getItem('p6_toko')||''}catch(e){f.toko=''}}
-  if(!P6.base&&!(S.raw.p6list&&S.raw.p6stok&&S.raw.p6pop)){p6Load();return`<div class="card mt">${P6.err?`<b>Data Project 6 belum terbuka</b><p class="mut">${esc(P6.err)}</p><button class="btn" data-act="p6-retry">Coba lagi</button>`:'<div class="loading"><div class="spin"></div><b>Memuat data harga IGR…</b></div>'}</div>`}
+  if(!P6.base&&!(S.raw.p6list&&S.raw.p6stok&&S.raw.p6pop)){p6Load();return`<div class="card mt">${P6.err?`<b>Data Project 5 belum terbuka</b><p class="mut">${esc(P6.err)}</p><button class="btn" data-act="p6-retry">Coba lagi</button>`:'<div class="loading"><div class="spin"></div><b>Memuat data harga IGR…</b></div>'}</div>`}
   const st=p6Stores();if(f.toko&&!st.some(x=>x[0]===f.toko))f.toko='';const list=p6List();const rows=list.map(p=>p6Row(p,st));const cur=p6Cur();
   const k={all:rows.length,isi:rows.filter(o=>o.Y!=null).length,murah:rows.filter(o=>o.Z==='IGR MURAH').length,mahal:rows.filter(o=>o.Z==='MAHAL').length,tdk:rows.filter(o=>o.AB==='TDK MENDUKUNG').length,nf:rows.filter(o=>o.nf).length};
   const kos=o=>f.toko?o.v[f.toko].pcs==null&&o.v[f.toko].ctnIn==null:o.Y==null;k.kos=rows.filter(kos).length;
@@ -265,11 +265,11 @@ function p6Detect(wb,fname){const N=wb.SheetNames;const sh=n=>aoaOf(wb.Sheets[n]
   for(const n of N.slice(0,3)){const a=sh(n);const s=p6ParseStok(a);if(s)return{type:'p6stok',payload:s};const p=p6ParsePop(a);if(p)return{type:'p6pop',payload:p}}return null}
 async function p6Import(d,fname,set){const at=new Date().toISOString();
   if(d.type==='p6stok'||d.type==='p6pop'){const l=d.type==='p6stok'?'Stok01_IGR':'Bahan_POP_MM';if(!d.payload.rows.length){set(`${fname}: terbaca sebagai ${l} tapi tidak ada baris.`,'alert red');return}
-    set(`${fname}: ${l}, ${fmtN(d.payload.rows.length)} baris. Menyimpan…`);await saveDataset(d.type,{...d.payload,f:fname,at},fname);P6.idx=null;set(`✓ ${fname}: ${l} diperbarui (${fmtN(d.payload.rows.length)} baris) — Project 6 langsung memakai data ini.`);return}
+    set(`${fname}: ${l}, ${fmtN(d.payload.rows.length)} baris. Menyimpan…`);await saveDataset(d.type,{...d.payload,f:fname,at},fname);P6.idx=null;set(`✓ ${fname}: ${l} diperbarui (${fmtN(d.payload.rows.length)} baris) — Project 5 langsung memakai data ini.`);return}
   const parts=[];if(d.list.length){await saveDataset('p6list',{list:d.list,f:fname,at},fname);parts.push(`${d.list.length} PLU`)}
   if(d.stok&&d.stok.rows.length){await saveDataset('p6stok',{...d.stok,f:fname,at},fname);parts.push('DATA_STOK '+fmtN(d.stok.rows.length))}
   if(d.pop&&d.pop.rows.length){await saveDataset('p6pop',{...d.pop,f:fname,at},fname);parts.push('DATA_POP '+fmtN(d.pop.rows.length))}
-  P6.idx=null;set(parts.length?`✓ ${fname}: file survey seasonal → ${parts.join(' · ')} (Project 6).`:`${fname}: sheet SURVEI kosong.`,parts.length?null:'alert red')}
+  P6.idx=null;set(parts.length?`✓ ${fname}: file survey seasonal → ${parts.join(' · ')} (Project 5).`:`${fname}: sheet SURVEI kosong.`,parts.length?null:'alert red')}
 
 /* ===== event ===== */
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act^="p6-"]');if(!el)return;const a=el.dataset.act,k=el.dataset.k;const f=F('p6');

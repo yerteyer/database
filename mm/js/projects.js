@@ -127,7 +127,7 @@ function lastRkm(code){const l=D.rkmBy[U(code)];return l&&l.length?l[l.length-1]
    Baris uji "Tes" diabaikan. Hanya Tanggal RKM 1 Nov s/d RKM terakhir (tidak lewat hari ini) yang dihitung. */
 const RKM_FROM='2026-11-01';
 /* awal hitung kunjungan per project: P5 mengikuti bulan promo (Des → 1 Des), project lain 1 Nov */
-const rkmFromOf=e=>e&&e.src==='LMS'?LMS.rkmFrom:e&&e.src==='PPB'?ppobPeriod().from:RKM_FROM;
+const rkmFromOf=e=>e&&e.src==='LMS'?LMS.rkmFrom:e&&e.src==='PPB'?ppobPeriod().from:e&&e.src==='PON'?PON_FROM:RKM_FROM;
 const nmKey=s=>U(s).replace(/^[_*\s]+/,'').replace(/[^A-Z0-9]/g,'');
 const ownKey=s=>nmKey(String(s||'').split('(')[0]);
 const okCode=c=>/^[A-Z0-9]{5,6}$/.test(c)&&!/^0+$/.test(c);
@@ -188,7 +188,7 @@ function statusOf(e){const f=fuOf(e.id);if(f.status)return f.status;if(e.src==='
    Toko dicocokkan ke member lewat: kode member → No HP sama → nama lengkap (pemilik + toko) persis → nama pemilik sama dengan
    member BARU (daftar ≥ 7 hari sebelum tgl survey/daftar, atau kode baru dari file sales) dan hanya bila calonnya tepat satu.
    Dihitung "sudah belanja" bila tanggal belanja terakhir ≥ acuan: P2 tgl survey · P3 tgl daftar · P5 awal promo bulan aktif (3 Nov / 2 Des) · P7 1 Okt. */
-const BUY_SRC={MAP:'Project 1',SVY:'Project 2',LMS:'Project 4',SVK:'Project 5'};
+const BUY_SRC={MAP:'Mapping',SVY:'Project 1',LMS:'Project 3',SVK:'Project 4'};
 let _bix=null;
 function buyIdx(){if(_bix&&_bix.n===D.mem.length)return _bix;const ph={},full={},own={};
   for(const m of D.mem){const p=phone62(m.phone||m.phoneRaw);if(p)(ph[p]=ph[p]||[]).push(m);const f=nmKey(m.name);if(f.length>=5)(full[f]=full[f]||[]).push(m);const o=ownKey(m.name);if(o.length>=5)(own[o]=own[o]||[]).push(m)}
@@ -211,7 +211,7 @@ function buyTag(e){const v=buyOf(e);if(!v)return'';return`<div><span class="tag 
    · sudah ada surveyornya, ATAU belum (PIC sementara per kelurahan; daftarnya dikirim ke pengguna untuk di-set di CMS)
    · tidak dobel — No HP sama, atau nama pemilik + nama toko sama → survey terbaru yang disimpan
    · dalam radius 15 km dari Indogrosir Pekanbaru (titik kosong / tidak masuk akal ikut dikeluarkan) */
-const IGR_PKU={lat:0.4517210418422283,lng:101.41764256864913},SVK_KM=15;
+const IGR_PKU={lat:0.4514320700968662,lng:101.41736147222412},SVK_KM=15; // titik IGR Pekanbaru (dikonfirmasi pengguna 15 Des 2026)
 function kmFrom(a,b){const R=6371,t=x=>x*Math.PI/180;const dl=t(b.lat-a.lat),dg=t(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 function svkClean(o){const all=o.rows;const memOf=e=>e.code||(e.m&&e.m.code)||((typeof buyMem==='function'&&buyMem(e))||{}).m?.code||'';
   /* calon tanpa surveyor → PIC sementara = PIC yang paling sering kunjungan RKM di kelurahannya (fallback kecamatan) — permintaan pengguna 2 Des */
@@ -268,7 +268,8 @@ function buildProjects(){
   D.M.svk=parseSvk(raw.svklik);svkLink(D.M.svk.rows);svkClean(D.M.svk);D.M.svk.rows.forEach(e=>{D.M.byId[e.id]=e;tag(e.id,'Survey apps Klik')});
   D.M.ppob.rows.forEach(e=>{D.M.byId[e.id]=e;tag(e.id,'Aktivasi PPOB')});
   D.M.kecil=buildKecil();D.M.kecil.forEach(e=>tag(e.id,'Klik · toko kecil'));
-  [...D.M.svy.rows,...D.M.slp.rows,...((D.M.ktr&&D.M.ktr.rows)||[]),...D.M.kecil,...D.M.lms.rows,...D.M.svk.rows,...D.M.ppob.rows].forEach(e=>{e.admScope=1});
+  D.M.pon=buildPoinProj();D.M.pon.rows.forEach(e=>{D.M.byId[e.id]=D.M.byId[e.id]||e;tag(e.id,'Reminder Poin IGR')});
+  [...D.M.svy.rows,...D.M.slp.rows,...((D.M.ktr&&D.M.ktr.rows)||[]),...D.M.kecil,...D.M.lms.rows,...D.M.svk.rows,...D.M.ppob.rows,...D.M.pon.rows].forEach(e=>{e.admScope=1});
   [...D.M.slp.rows,...((D.M.ktr&&D.M.ktr.rows)||[]),...D.M.kecil].forEach(e=>{e.klikProj=1});
   const pics=new Set();D.rkm.forEach(r=>r.pic&&pics.add(U(r.pic)));Object.values(D.M.byId).forEach(e=>e.pic&&pics.add(e.pic));Object.values(S.fu).forEach(f=>f&&f.pic&&pics.add(U(f.pic)));D.M.pics=[...pics].filter(Boolean).sort();
 }
@@ -303,26 +304,43 @@ function buildKecil(){D.M.klikVis=new Set([...(PICX?PICX.a.filter(a=>a.g==='KLIK
   return[...out.values()]}
 /* gabungan member luar 15 km dari P3, P4, P5, P7 (satu baris per member; asal project dicatat di admProj) */
 function admRows(){const by=new Map();const add=(e,l)=>{if(!admKmOf(e))return;let w=by.get(e.id);if(!w){w=e;w.admProj=[];by.set(e.id,w)}if(!w.admProj.includes(l))w.admProj.push(l)};
-  projRows('svy').forEach(e=>add(e,'P2 ACC belum aktivasi'));D.M.slp.rows.forEach(e=>add(e,'P3 Klik · belum belanja'));((D.M.ktr&&D.M.ktr.rows)||[]).forEach(e=>add(e,'P3 Klik · turun Sep→Okt'));
-  D.M.kecil.forEach(e=>add(e,'P3 Klik · toko kecil'));D.M.lms.rows.forEach(e=>add(e,'P4 Loyalty MM Sleepers'));D.M.svk.rows.forEach(e=>add(e,'P5 Survey apps Klik'));((D.M.ppob&&D.M.ppob.rows)||[]).forEach(e=>add(e,'P7 Aktivasi PPOB'));
+  projRows('svy').forEach(e=>add(e,'P1 ACC belum aktivasi'));D.M.slp.rows.forEach(e=>add(e,'P2 Klik · belum belanja'));((D.M.ktr&&D.M.ktr.rows)||[]).forEach(e=>add(e,'P2 Klik · turun Sep→Okt'));
+  D.M.kecil.forEach(e=>add(e,'P2 Klik · toko kecil'));D.M.lms.rows.forEach(e=>add(e,'P3 Loyalty MM Sleepers'));D.M.svk.rows.forEach(e=>add(e,'P4 Survey apps Klik'));((D.M.ppob&&D.M.ppob.rows)||[]).forEach(e=>add(e,'P6 Aktivasi PPOB'));((D.M.pon&&D.M.pon.rows)||[]).forEach(e=>add(e,'P7 Reminder Poin IGR'));
   return[...by.values()]}
-/* Poin IGR per member (file "data poin member di atas 200rb", 4 Des 2026): cocok lewat kode member, lalu No HP (poin sama untuk semua kode dengan No HP yang sama) */
+/* Poin IGR per member (file "DATA POIN MM DI ATAS 50RB IGR PKU" per 10 Des 2026; sebelumnya "di atas 200rb" 4 Des): cocok lewat kode member, lalu No HP (poin sama untuk semua kode dengan No HP yang sama) */
 let POIN_IX=null;function poinIx(){const a=S.raw.poin&&S.raw.poin.sheets&&S.raw.poin.sheets.main;if(!a)return null;if(POIN_IX&&POIN_IX.a===a)return POIN_IX;const c={},p={};a.slice(1).forEach(r=>{const v=+r[2];if(!(v>0))return;if(r[0])c[U(r[0])]=v;const h=phone62(r[1]);if(h)p[h]=Math.max(p[h]||0,v)});return POIN_IX={a,c,p}}
 function poinOf(e){const x=poinIx();if(!x||!e)return null;const k=U(e.code||(e.m&&e.m.code)||e.memCode||'');if(k&&x.c[k]!=null)return x.c[k];const h=phone62((typeof phoneOf==='function'&&phoneOf(e))||e.phone||(e.m&&e.m.phone)||'');return h&&x.p[h]!=null?x.p[h]:null}
 /* poinTxt: angka poin; yang tidak ada di file poin = "-" (permintaan 4 Des 2026) */
 const poinTxt=e=>{const p=poinOf(e);return p!=null?p:'-'};
 const poinCell=e=>{const p=poinOf(e);return p!=null?`<b>${fmtN(p)}</b>`:'<span class="mut">-</span>'};
-/* Project 1 (Loyalty Targetan) & 6 (Zumba) dihapus dari menu 2 Des 2026; urutan baru 1–5 */
+/* ===== Project 7 · Reminder Poin IGR (permintaan pengguna 15 Des 2026): semua member di data poin (≥ 50rb, per 10 Des) yang TIDAK ada di project lain.
+   Dalam kota (≤ 15 km dari IGR Pekanbaru) → PIC advisor seperti biasa (Excel pembagian advisor: kode member → titik terdekat → kelurahan);
+   luar kota (> 15 km) → PIC ADMIN (dihubungi lewat WA, ikut menu Admin). Kunjungan RKM dihitung sejak project dibuat (15 Des). */
+const PON_FROM='2026-12-15';
+function buildPoinProj(){const out={rows:[],ok:false,asOf:'10 Des 2026'};const a=S.raw.poin&&S.raw.poin.sheets&&S.raw.poin.sheets.main;if(!a)return out;
+  const fn=String(S.raw.poin.fileName||'');const mt=/per\s+([^)]+)\)/i.exec(fn);if(mt)out.asOf=mt[1].trim();
+  const inProj=new Set();const addC=c=>{c=U(c||'');if(c)inProj.add(c)};const addE=e=>{if(!e)return;addC(e.code);addC(e.memCode);if(e.m)addC(e.m.code);if(e.svy&&e.svy.code)addC(e.svy.code)};
+  [...projRows('svy'),...D.M.slp.rows,...((D.M.ktr&&D.M.ktr.rows)||[]),...(D.M.kecil||[]),...D.M.lms.rows,...((D.M.svk&&D.M.svk.rows)||[]),...((D.M.ppob&&D.M.ppob.rows)||[])].forEach(addE);
+  const nIn={};
+  for(const r of a.slice(1)){const code=String(r[0]||'').trim();if(!code)continue;if(inProj.has(U(code))){nIn[code]=1;continue}if(r.length<13)continue;
+    const m=D.byCode[U(code)]||null;const sub=String(r[4]||(m&&m.sub)||'');
+    const e=ent({id:m?m.id:'PO-'+safeId(code),src:'PON',code,name:String(r[3]||'').trim()||(m&&m.name)||code,addr:r[5]||'',kel:title(r[6]||''),kec:title(r[7]||''),city:title(r[8]||''),phone:phone62(r[1]),coord:parseCoord(r[12]),
+      reg:toDate(r[9]),kgo:num(r[10]),last:toDate(r[11]),poin:+r[2]||0,sub,seg:segFromSub(sub)||(m&&m.seg)||'REGULER',m});
+    if(m){const lb=lastBuy(m);if(lb&&(!e.last||lb>e.last))e.last=lb}
+    const x=typeof excelPic==='function'?excelPic(e):{k:'',how:''};e.pic=x.k||'';e.picHow=x.k?x.how:'';out.rows.push(e)}
+  out.inProj=Object.keys(nIn).length;out.ok=out.rows.length>0;return out}
+/* Project 1 (Loyalty Targetan) & 6 (Zumba) dihapus dari menu 2 Des 2026.
+   15 Des 2026: Project 1 Mapping Get Member dihapus dari menu (data mapping tetap dipakai untuk Klik · toko kecil), urutan baru 1–7, tambah Project 7 Reminder Poin IGR */
 const PROJ={
-  map:{n:'Project 1',t:'Mapping Get Member',d:'Air Dingin & Air Putih',seg:true},
-  svy:{n:'Project 2',t:'ACC Survey, Belum Aktivasi',d:'Kartu belum diambil',seg:true},
-  klik:{n:'Project 3',t:'Project Klik',d:'Sleeper · turun · toko kecil',seg:false},
-  lms:{n:'Project 4',t:'Loyalty MM Sleepers',get d(){return`Promo ${LMS.range}`},seg:true},
-  svk:{n:'Project 5',t:'Survey Apps Klik',d:'PIC = surveyor',seg:true},
-  p6:{n:'Project 6',t:'Survey Harga Seasonal',d:'Harga kompetitor · semua mengisi',seg:false},
-  ppob:{n:'Project 7',t:'Aktivasi Mitra Indogrosir',get d(){return`PPOB · ${ppobPeriod().lbl}`},seg:true},
+  svy:{n:'Project 1',t:'ACC Survey, Belum Aktivasi',d:'Kartu belum diambil',seg:true},
+  klik:{n:'Project 2',t:'Project Klik',d:'Sleeper · turun · toko kecil',seg:false},
+  lms:{n:'Project 3',t:'Loyalty MM Sleepers',get d(){return`Promo ${LMS.range}`},seg:true},
+  svk:{n:'Project 4',t:'Survey Apps Klik',d:'PIC = surveyor',seg:true},
+  p6:{n:'Project 5',t:'Survey Harga Seasonal',d:'Harga kompetitor · semua mengisi',seg:false},
+  ppob:{n:'Project 6',t:'Aktivasi Mitra Indogrosir',get d(){return`PPOB · ${ppobPeriod().lbl}`},seg:true},
+  poin:{n:'Project 7',t:'Reminder Poin IGR',get d(){return`Poin ≥ 50rb · per ${(D.M.pon&&D.M.pon.asOf)||'10 Des 2026'}`},seg:true},
   adm:{n:'Admin',t:'Luar 15 km',d:'Dihubungi lewat WA',seg:false},
 };
-function projRows(p,o={}){if(p==='loy')return D.M.loy.members;if(p==='map')return D.M.map.rows.filter(r=>r.wil);if(p==='svy')return D.M.svy.rows.filter(r=>r.pending);if(p==='lms')return D.M.lms.rows;if(p==='zb')return(D.M.zb&&D.M.zb.rows)||[];if(p==='svk')return(D.M.svk&&D.M.svk.rows)||[];if(p==='ppob')return(D.M.ppob&&D.M.ppob.rows)||[];
+function projRows(p,o={}){if(p==='loy')return D.M.loy.members;if(p==='map')return D.M.map.rows.filter(r=>r.wil);if(p==='svy')return D.M.svy.rows.filter(r=>r.pending);if(p==='lms')return D.M.lms.rows;if(p==='zb')return(D.M.zb&&D.M.zb.rows)||[];if(p==='svk')return(D.M.svk&&D.M.svk.rows)||[];if(p==='ppob')return(D.M.ppob&&D.M.ppob.rows)||[];if(p==='poin')return(D.M.pon&&D.M.pon.rows)||[];
   if(p==='adm')return admRows();
   if(p==='klik'){const s=o.sub||'slp';return s==='slp'?D.M.slp.rows:s==='turun'?((D.M.ktr&&D.M.ktr.rows)||[]):(D.M.kecil||[])}return[]}

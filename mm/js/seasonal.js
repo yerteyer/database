@@ -10,7 +10,7 @@ const P6C=[['h','HYPERMART','Hypermart'],['l','LOTTE','Lotte'],['b','BUDIMAN','B
 function p6Extra(){return Object.entries(S.fu).filter(([k,v])=>k.startsWith('p6t:')&&v&&v.n&&!v.del).map(([k,v])=>[k.slice(4),String(v.n).toUpperCase(),String(v.n),v.t0||v.at||'']).sort((a,b)=>String(a[3]).localeCompare(String(b[3])))}
 function p6Stores(){return[...P6C,...p6Extra()]}
 const p6Nm=c=>{const x=P6C.find(y=>y[0]===c);if(x)return x[2];const e=S.fu['p6t:'+c];return e&&e.n?String(e.n):c};
-const P6PPN=0.11,P6MAX=500,P6WEB='https://yerteyer.github.io/database/mm/#project';
+const P6PPN=0.11,P6MAX=20000,P6WEB='https://yerteyer.github.io/database/mm/#project';
 const P6={base:null,loading:null,err:'',idx:null,idxKey:'',foto:{}};
 const p6norm=v=>{const s=String(v??'').replace(/\D/g,'');return s?s.padStart(7,'0').slice(-7):''};
 const p6key=plu=>{const n=parseInt(String(plu).replace(/\D/g,''),10);return isNaN(n)?'':String(Math.floor(n/10)*10).padStart(7,'0')};

@@ -279,10 +279,10 @@ function applyOverlays(){restoreBase();
     S.per=D.P-2;S.cmp=D.P-3;compute();buildProjects();rerender();
     ensureProd(S.per).then(()=>{if(S.view==='ringkasan'){const t=$('#topProd');if(t)t.innerHTML=topProdHtml(8)}});
   }catch(err){console.error(err);$('#main').innerHTML=err.code==='insecure'?`<div class="card empty"><b>Buka dashboard lewat alamat https://</b><p class="mut">Data terenkripsi dan GPS hanya bisa dibuka di koneksi aman. Ganti awalan http:// menjadi https:// pada alamat situs.</p></div>`:err.code==='copy'?`<div class="card empty"><b>Ini salinan dashboard.</b><p class="mut">Data Member Merah Indogrosir Pekanbaru hanya terbuka di tautan dashboard asli.</p></div>`:err.code==='signin'?`<div class="card empty"><b>Masuk ke claude.ai dulu untuk membuka data</b><p class="mut">Data Member Merah disimpan aman di database dashboard dan hanya terbuka untuk akun claude.ai yang sudah masuk (akun gratis cukup). Masuk / login di claude.ai pada browser ini, lalu buka lagi tautan dashboard.</p><button class="btn pri" onclick="location.reload()">Coba lagi</button></div>`:`<div class="card empty"><b>Data tidak bisa dimuat.</b><p class="mut">Data dashboard ini hanya tersedia di tautan asli Member Merah Indogrosir Pekanbaru. (${esc(err.message)})</p><button class="btn pri" onclick="location.reload()">Coba lagi</button></div>`;return}
-  setTimeout(loadHist2324,300);
+  setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(loadHist2324,{timeout:4000});else setTimeout(loadHist2324,1500)},1200);
   initCaps().then(()=>{S._capsDone=true;rerender();setTimeout(migrateBase,1500)});
 })();
 /* periode Jan 2023 – Des 2024: dimuat di latar agar halaman pertama cepat tampil di HP */
-async function loadHist2324(){if(D._h23)return;D._h23=1;try{const H=await getEnc('hist2324');restoreBase();const K=prependHist(H);if(!K)return;snapBase();applyOverlays();
-  if(S.per!=null){S.per+=K;S.cmp+=K}compute();buildProjects();rerenderSoft();if(S.drawerId)openDrawer(S.drawerId)}catch(e){D._h23=0;console.warn('hist2324',e&&e.message)}}
+async function loadHist2324(){if(D._h23)return;D._h23=1;try{const H=await getEnc('hist2324');restoreBase();const K=prependHist(H);if(!K)return;snapBase();if(S.per!=null){S.per+=K;S.cmp+=K}const had=!!CALC;applyOverlays();
+  if(!had){compute();buildProjects()}rerenderSoft();if(S.drawerId)openDrawer(S.drawerId)}catch(e){D._h23=0;console.warn('hist2324',e&&e.message)}}
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS[h]&&h!==S.view)go(h)});

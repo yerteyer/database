@@ -5,7 +5,7 @@ const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{if(v==null||v==='')return 0;if(typeof v==='number')return v;const n=parseFloat(String(v).replace(/[^\d.\-]/g,''));return isNaN(n)?0:n};
 const U=s=>String(s??'').trim().toUpperCase();
-const title=s=>String(s??'').toLowerCase().replace(/(^|[\s(\/.\-])(\w)/g,(m,a,b)=>a+b.toUpperCase());
+const TITLE_C=new Map();const title=s=>{s=String(s??'');let v=TITLE_C.get(s);if(v===undefined){v=s.toLowerCase().replace(/(^|[\s(\/.\-])(\w)/g,(m,a,b)=>a+b.toUpperCase());if(TITLE_C.size>60000)TITLE_C.clear();TITLE_C.set(s,v)}return v};
 const fmtN=n=>Math.round(n||0).toLocaleString('id-ID');
 const fmtRp=n=>(n==null||isNaN(n))?'–':'Rp '+Math.round(n).toLocaleString('id-ID');
 function fmtS(n,rp=true){if(n==null||isNaN(n))return'–';const a=Math.abs(n),s=n<0?'-':'';let t;
@@ -175,7 +175,7 @@ async function initCaps(){
   db.doc('settings/zumba').onSnapshot(s=>{S.zbEvt=s.exists?s.data():null;rerenderSoft()},()=>{});
   db.doc('settings/mymaps').onSnapshot(s=>{const d=s.exists?s.data():null;S.mymaps=d&&typeof d.mid==='string'?d:null;rerenderSoft()},()=>{});
   db.collection('datasets').onSnapshot(async snap=>{let changed=false;
-    for(const d of snap.docs){const m=d.data();if(!m||!m.chunks)continue;const cur=S.meta[d.id];if(cur&&cur.updatedAt===m.updatedAt&&S.src[d.id]==='db')continue;
+    for(const d of snap.docs){const m=d.data();if(!m||!m.chunks)continue;const cur=S.meta[d.id];if(cur&&cur.updatedAt===m.updatedAt&&(S.src[d.id]==='db'||S.src[d.id]==='terbit'))continue;
       try{let s='';for(let i=0;i<m.chunks;i++){const c=await db.doc('chunks/'+d.id+'-'+i).get();if(!c.exists)throw new Error('chunk');s+=c.data().s}
         S.raw[d.id]=JSON.parse(s);S.meta[d.id]=m;S.src[d.id]='db';changed=true}catch(e){console.warn(d.id,e)}}
     if(changed){applyOverlays();rerender()}},()=>{});

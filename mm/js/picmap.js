@@ -28,10 +28,17 @@ function setPicmap(j){if(!j||!Array.isArray(j.a)||!Array.isArray(j.m)){PICX=null
   for(const g in grp){const G=grp[g];G.lat=Float64Array.from(G.lat);G.lng=Float64Array.from(G.lng);G.ai=Int16Array.from(G.ai)}
   PICX={src:j,a:j.a,by,grp,kv};j.a.forEach(ad=>{if(typeof PIC_NAME!=='undefined'&&!PIC_NAME[ad.k])PIC_NAME[ad.k]=title(ad.n)})}
 /* advisor terdekat: 9 member terdekat dalam 5 km (bobot 1/jarak), lalu terdekat ≤ 25 km */
-function nearAdv(G,c){const n=G.lat.length;if(!n)return-1;const kx=Math.cos(c.lat*Math.PI/180)*111.32,ky=110.57;const best=[];let far=-1,fd=1e9;
-  for(let i=0;i<n;i++){const dx=(G.lng[i]-c.lng)*kx,dy=(G.lat[i]-c.lat)*ky,d=Math.sqrt(dx*dx+dy*dy);if(d<fd){fd=d;far=G.ai[i]}
-    if(d<=5){if(best.length<9){best.push([d,G.ai[i]]);best.sort((x,y)=>x[0]-y[0])}else if(d<best[8][0]){best[8]=[d,G.ai[i]];best.sort((x,y)=>x[0]-y[0])}}}
-  if(best.length){const v={};best.forEach(([d,ai])=>v[ai]=(v[ai]||0)+1/(d+.05));return+Object.entries(v).sort((x,y)=>y[1]-x[1])[0][0]}
+/* HP lambat: hasil per titik diingat + cari tetangga ≤ 5 km lewat grid 0,01° (urutan & hasil sama persis dengan cara lama; titik tanpa tetangga ≤ 5 km → pindai semua seperti dulu) */
+const NA_CELL=0.01;function naGrid(G){if(G._g)return G._g;const g=new Map();for(let i=0;i<G.lat.length;i++){const k=Math.floor(G.lat[i]/NA_CELL)*1e6+Math.floor(G.lng[i]/NA_CELL);let a=g.get(k);if(!a)g.set(k,a=[]);a.push(i)}return G._g=g}
+function nearAdv(G,c){if(!G.lat.length)return-1;const key=c.lat+','+c.lng;const M=G._m||(G._m=new Map());let v=M.get(key);if(v===undefined){v=nearAdv0(G,c);M.set(key,v)}return v}
+function nearAdv0(G,c){const kx=Math.cos(c.lat*Math.PI/180)*111.32,ky=110.57;const g=naGrid(G);const cy=Math.floor(c.lat/NA_CELL),cx=Math.floor(c.lng/NA_CELL);const step=NA_CELL*Math.min(kx,ky);
+  const cand=[];const take=(y,x)=>{const a=g.get(y*1e6+x);if(!a)return;for(const i of a){const dx=(G.lng[i]-c.lng)*kx,dy=(G.lat[i]-c.lat)*ky,d=Math.sqrt(dx*dx+dy*dy);if(d<=5)cand.push([d,i])}};
+  /* cincin grid melebar dari titik; berhenti bila 9 terdekat sudah pasti (titik di luar cincin k pasti lebih jauh dari k×sel) atau radius 5 km tercakup */
+  for(let k=0;;k++){if(k===0)take(cy,cx);else{for(let x=cx-k;x<=cx+k;x++){take(cy-k,x);take(cy+k,x)}for(let y=cy-k+1;y<=cy+k-1;y++){take(y,cx-k);take(y,cx+k)}}
+    const bound=k*step;if(bound>5)break;if(cand.length>=9){cand.sort((p,q)=>p[0]-q[0]||p[1]-q[1]);if(cand[8][0]<=bound)break}}
+  if(cand.length){cand.sort((p,q)=>p[0]-q[0]||p[1]-q[1]);const best=cand.slice(0,9).map(([d,i])=>[d,G.ai[i]]);
+    const v={};best.forEach(([d,ai])=>v[ai]=(v[ai]||0)+1/(d+.05));return+Object.entries(v).sort((x,y)=>y[1]-x[1])[0][0]}
+  let far=-1,fd=1e9;const n=G.lat.length;for(let i=0;i<n;i++){const dx=(G.lng[i]-c.lng)*kx,dy=(G.lat[i]-c.lat)*ky,d=Math.sqrt(dx*dx+dy*dy);if(d<fd){fd=d;far=G.ai[i]}}
   return fd<=25?far:-1}
 /* kelompok advisor untuk titik tanpa kode member */
 function picGroup(e){if(e.cat==='KLIK'||e.src==='SLP')return'KLIK';return(fuOf(e.id).seg||e.seg)==='HOREKA'?'H5A':'REG'}

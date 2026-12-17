@@ -110,7 +110,7 @@ function vRingkasan(){const C=CALC,f=F('ringkasan');const ap=C.ap,ac=C.ac;
    ${kpiCard({l:'Margin terhadap netto',v:pct(mgP,2),d:mgC?mgP/mgC-1:null,note:fmtS(ap?ap.margin:0)+' margin',icon:'%'})}
   </div>`;
   h+=mDetailBlock();
-  h+=`<div class="grid g21 mt"><div class="card"><div class="card-h"><div><h3>Perjalanan performa</h3><p class="sub">${D.P} bulan · klik titik untuk ganti periode analisis</p></div>
+  h+=`<div class="grid g21 mt"><div class="card"><div class="card-h"><div><h3>Perjalanan performa</h3><p class="sub">${D.P} bulan · klik titik untuk ganti periode analisis ${h23Btn()}</p></div>
    <div class="seg-t">${[['gross','Sales'],['members','Member'],['receipts','Struk'],['perday','Per hari']].map(([k,l])=>`<button class="${metric===k?'on':''}" data-act="fset" data-v="ringkasan.metric" data-k="${k}">${l}</button>`).join('')}</div></div>
    ${lineChart({labels:lab,series:[{name:ser.n,values:ser.v,color:'#c8102e'},...(isPartial(D.P-1)&&metric!=='perday'?[{name:'Proyeksi bulan penuh',values:ser.v.map((v,i)=>i===D.P-1?Math.round(v*D.agg.monthly[i].days/D.pdays[i]*(new Date(+D.periods[i].slice(0,4),+D.periods[i].slice(5),0).getDate())/D.agg.monthly[i].days):i===D.P-2?v:null),color:'#85837d',dash:true}]:[])],h:250,fmt:ser.fmt||(v=>fmtS(v)),act:'setper',hi:[[C.p,'hl-p'],[C.c,'hl-c']]})}
    <div class="legend"><span><i class="ln red"></i>Periode analisis: ${periodLabel(C.p,true)}</span><span><i class="ln dash"></i>Pembanding: ${periodLabel(C.c,true)}</span>${isPartial(D.P-1)?`<span><i class="ln dash"></i>* ${periodLabel(D.P-1)} belum penuh — garis putus = proyeksi bulan penuh</span>`:''}</div></div>

@@ -22,7 +22,7 @@ function shell(){
    <main id="main"></main></div><div id="drawer" class="drawer"></div><div class="tip" id="tip"></div>`;
 }
 function perBox(){const o=D.periods.map((_,i)=>`<option value="${i}">${periodLabel(i)}</option>`).reverse().join('');const part=isPartial(S.per)||isPartial(S.cmp);
-  $('#perBox').innerHTML=NOPER.has(S.view)||(S.view==='penurunan'&&['prod','mem'].includes(S.pnTab))?'':`<label class="sel"><span>Periode analisis</span><select data-act="per">${o}</select></label><label class="sel"><span>Bandingkan dengan</span><select data-act="cmp">${o}</select></label>${part?`<label class="tg" data-tip="Periode belum penuh dibandingkan per hari"><input type="checkbox" data-act="prorata" ${S.prorata?'checked':''}> Pro-rata</label>`:''}`;
+  $('#perBox').innerHTML=NOPER.has(S.view)||(S.view==='penurunan'&&['prod','mem'].includes(S.pnTab))?'':`<label class="sel"><span>Periode analisis</span><select data-act="per">${o}</select></label><label class="sel"><span>Bandingkan dengan</span><select data-act="cmp">${o}</select></label>${h23Btn()}${part?`<label class="tg" data-tip="Periode belum penuh dibandingkan per hari"><input type="checkbox" data-act="prorata" ${S.prorata?'checked':''}> Pro-rata</label>`:''}`;
   const a=$('[data-act=per]'),b=$('[data-act=cmp]');if(a){a.value=S.per;b.value=S.cmp}}
 function navBadges(){const set=(k,v)=>{const e=$('#nb-'+k);if(e){e.textContent=v||'';e.style.display=v?'':'none'}};set('penurunan',fmtN(CALC.cnt.turun));
   const due=Object.values(S.fu).filter(f=>f.due&&f.due<=iso(TODAY)&&!['Berhasil','Tidak berminat'].includes(f.status)).length;set('tindak',due?due+' janji':'')}
@@ -43,6 +43,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
   case'goto':if(el.closest('.modal-bg'))el.closest('.modal-bg').remove();go(v);break;
   case'menu':$('#side').classList.toggle('open');break;
   case'mem':e.preventDefault();openDrawer(id);break;
+  case'h23':loadHist2324();break;
   case'dr-close':closeDrawer();break;
   case'dcls':{const f=F('penurunan');f.dcls=f.dcls===k?'':k;rerender();break}
   case'sync':{el.disabled=true;el.textContent='Menarik data…';await syncSheet(k);el.disabled=false;rerender();break}
@@ -268,8 +269,9 @@ function applyOverlays(){restoreBase();
 (async function boot(){shell();
   const h=location.hash.slice(1);if(VIEWS[h])S.view=h;
   $('#main').innerHTML='<div class="loading"><div class="spin"></div><b>Menyiapkan database Member Merah…</b><span class="mut">Member Merah · sales · peta</span></div>';
+  const h23mP=getEnc('hist2324m').catch(e=>{console.warn('hist2324m',e&&e.message);return null});
   try{const [mem,agg,rkm,proj]=await Promise.all(['members','agg','rkm','projects'].map(n=>getData(n)));
-    D.agg=agg;loadMembers(mem);D.rkm=rkm.map(r=>({code:String(r[0]),name:r[1],date:r[2],pic:r[3],type:r[4],issues:r[5],notes:r[6]||'',matched:r[9],sum:r[10]||''}));D.rkm.sort((a,b)=>a.date.localeCompare(b.date));
+    D.agg=agg;loadMembers(mem);addHistMembers(await h23mP);D.rkm=rkm.map(r=>({code:String(r[0]),name:r[1],date:r[2],pic:r[3],type:r[4],issues:r[5],notes:r[6]||'',matched:r[9],sum:r[10]||''}));D.rkm.sort((a,b)=>a.date.localeCompare(b.date));
     D.rkmBy={};D.rkm.forEach(r=>{(D.rkmBy[U(r.code)]=D.rkmBy[U(r.code)]||[]).push(r)});
     Object.entries(proj.datasets||{}).forEach(([k,v])=>{S.raw[k]=v;S.meta[k]={fileName:v.fileName,updatedAt:v.updatedAt};S.src[k]='baseline'});
     try{S.raw.picmap=await getEnc('picmap');S.src.picmap='baseline';S.meta.picmap={fileName:'Pembagian_Member_per_Advisor_IGR_PKU.xlsx'}}catch(e){console.warn('picmap',e&&e.message)}
@@ -279,10 +281,9 @@ function applyOverlays(){restoreBase();
     S.per=D.P-2;S.cmp=D.P-3;compute();buildProjects();rerender();
     ensureProd(S.per).then(()=>{if(S.view==='ringkasan'){const t=$('#topProd');if(t)t.innerHTML=topProdHtml(8)}});
   }catch(err){console.error(err);$('#main').innerHTML=err.code==='insecure'?`<div class="card empty"><b>Buka dashboard lewat alamat https://</b><p class="mut">Data terenkripsi dan GPS hanya bisa dibuka di koneksi aman. Ganti awalan http:// menjadi https:// pada alamat situs.</p></div>`:err.code==='copy'?`<div class="card empty"><b>Ini salinan dashboard.</b><p class="mut">Data Member Merah Indogrosir Pekanbaru hanya terbuka di tautan dashboard asli.</p></div>`:err.code==='signin'?`<div class="card empty"><b>Masuk ke claude.ai dulu untuk membuka data</b><p class="mut">Data Member Merah disimpan aman di database dashboard dan hanya terbuka untuk akun claude.ai yang sudah masuk (akun gratis cukup). Masuk / login di claude.ai pada browser ini, lalu buka lagi tautan dashboard.</p><button class="btn pri" onclick="location.reload()">Coba lagi</button></div>`:`<div class="card empty"><b>Data tidak bisa dimuat.</b><p class="mut">Data dashboard ini hanya tersedia di tautan asli Member Merah Indogrosir Pekanbaru. (${esc(err.message)})</p><button class="btn pri" onclick="location.reload()">Coba lagi</button></div>`;return}
-  setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(loadHist2324,{timeout:4000});else setTimeout(loadHist2324,1500)},1200);
   initCaps().then(()=>{S._capsDone=true;rerender();setTimeout(migrateBase,1500)});
 })();
-/* periode Jan 2023 – Des 2024: dimuat di latar agar halaman pertama cepat tampil di HP */
-async function loadHist2324(){if(D._h23)return;D._h23=1;try{const H=await getEnc('hist2324');restoreBase();const K=prependHist(H);if(!K)return;snapBase();if(S.per!=null){S.per+=K;S.cmp+=K}const had=!!CALC;applyOverlays();
-  if(!had){compute();buildProjects()}rerenderSoft();if(S.drawerId)openDrawer(S.drawerId)}catch(e){D._h23=0;console.warn('hist2324',e&&e.message)}}
+/* periode Jan 2023 – Des 2024 (±2 MB): TIDAK dimuat otomatis — hanya bila pengguna menekan "Tampilkan 2023–2024" (permintaan pengguna 17 Des, HP ringan) */
+async function loadHist2324(){if(D._h23)return;D._h23=1;document.querySelectorAll('.h23b').forEach(b=>{b.disabled=true;b.textContent='Memuat riwayat 2023–2024…'});try{const H=await getEnc('hist2324');restoreBase();const K=prependHist(H);D._h23=2;if(!K){rerenderSoft();return}snapBase();if(S.per!=null){S.per+=K;S.cmp+=K}const had=!!CALC;applyOverlays();
+  if(!had){compute();buildProjects()}rerenderSoft();if(S.drawerId)openDrawer(S.drawerId)}catch(e){D._h23=0;console.warn('hist2324',e&&e.message);toast('Riwayat 2023–2024 gagal dimuat, coba lagi');rerenderSoft()}}
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS[h]&&h!==S.view)go(h)});

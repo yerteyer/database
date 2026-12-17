@@ -99,6 +99,16 @@ function loadMembers(J){
 /* periode Jan 2023 – Des 2024 dari ISReport (data/x/hist2324, dimuat SETELAH halaman tampil): disisipkan di DEPAN periode yang ada.
    Format ringkas: m=[kode], nm=[[nama,sub]], r[ym]=[idx[],gross[],margin[],struk[],kunj[],tglTerakhir[]]. Member baru ditambahkan sekaligus. Hasil: jumlah bulan yang disisipkan. */
 function newMemObj(x,i){const m={i,code:String(x.code),name:x.name||'',sub:x.sub||'',tier:'',cat:'',addr:'',vil:'',dist:'',city:'',phone:'',phoneRaw:'',km:null,reg:'',mvisit:'',lat:null,lng:null,coord:null,master:0,seg:segFromSub(x.sub)||'REGULER'};m.id='M-'+safeId(m.code);return m}
+/* daftar member yang hanya ada di riwayat 2023–2024 (data/x/hist2324m, ±30 KB): dimuat saat buka supaya hasil project (mis. P4 Survey Apps Klik) tetap sama walau data bulanannya belum dimuat */
+function addHistMembers(L){const codes=(L&&L.m)||[],nm=(L&&L.nm)||[];const add=[];codes.forEach((c,j)=>{if(!D.byCode[U(c)])add.push(j)});if(!add.length){h23Last(L);return 0}
+  const P=D.P,N=D.mem.length+add.length;const grow=(A,T)=>{const n=new T(N*P);n.set(A.length>N*P?A.subarray(0,N*P):A);return n};
+  D.G=grow(D.G,Float64Array);D.MG=grow(D.MG,Float64Array);D.STK=grow(D.STK,Uint16Array);D.KJ=grow(D.KJ,Uint16Array);D.LD=grow(D.LD,Uint8Array);
+  for(const j of add){const x=nm[j]||[];const m=newMemObj({code:codes[j],name:x[0],sub:x[1]},D.mem.length);m.isr=1;D.mem.push(m);D.byCode[U(m.code)]=m}h23Last(L);return add.length}
+function h23Last(L){const lc=(L&&L.lc)||[],ll=(L&&L.ll)||[];lc.forEach((c,j)=>{const m=D.byCode[U(c)];const v=ll[j];if(m&&v)m.h23l=new Date(Math.floor(v/10000),Math.floor(v/100)%100-1,v%100)})}
+/* dipakai hanya selama riwayat 2023–2024 belum dimuat (periode pertama ≥ 2025) */
+const h23Fall=m=>m.h23l&&(D.periods[0]||'')>'2024-12'?m.h23l:null;
+/* tombol muat riwayat 2023–2024 (hanya saat dibutuhkan — permintaan pengguna 17 Des: dashboard lebih ringan di HP) */
+function h23Btn(){if(D._h23===2||(D.periods[0]||'')<'2025')return'';return`<button class="btn sm h23b" data-act="h23" ${D._h23===1?'disabled':''}>${D._h23===1?'Memuat riwayat 2023–2024…':'＋ Tampilkan 2023–2024'}</button>`}
 function prependHist(H){const K=(H&&H.periods||[]).length;if(!K||D.periods.includes(H.periods[0]))return 0;
   const codes=H.m||[],nm=H.nm||[];const add=[];codes.forEach((c,j)=>{if(!D.byCode[U(c)])add.push(j)});
   const P=D.P,N0=D.mem.length,N=N0+add.length,P2=P+K;
@@ -138,6 +148,7 @@ function compute(){
   for(let i=0;i<N;i++){const m=D.mem[i];const b=i*P;const cur=D.G[b+p],prev=D.G[b+c];const prevAdj=prev*pr;
     let last=null;for(let q=p;q>=0;q--){if(D.G[b+q]>0){const [y,mm]=D.periods[q].split('-').map(Number);last=new Date(y,mm-1,D.LD[b+q]||1);break}}
     let hasBefore=false;const lo=Math.min(p,c);for(let q=0;q<lo;q++){if(D.G[b+q]>0){hasBefore=true;break}}
+    if(m.h23l){const hf=h23Fall(m);if(hf){if(!last)last=hf;hasBefore=true}}
     let st;
     if(!last)st='nostruk';
     else if(cur>0){if(prev>0){const r=cur/prevAdj;st=r>1.05?'naik':r<0.95?'turun':'stabil'}else st=hasBefore?'kembali':'baru'}
@@ -153,7 +164,7 @@ function compute(){
   return CALC;
 }
 const R=code=>CALC&&CALC.byCode[U(code)];
-function lastBuy(m,upto=D.P-1){const b=m.i*D.P;for(let q=upto;q>=0;q--){if(D.G[b+q]>0){const [y,mm]=D.periods[q].split('-').map(Number);return new Date(y,mm-1,D.LD[b+q]||1)}}return null}
+function lastBuy(m,upto=D.P-1){const b=m.i*D.P;for(let q=upto;q>=0;q--){if(D.G[b+q]>0){const [y,mm]=D.periods[q].split('-').map(Number);return new Date(y,mm-1,D.LD[b+q]||1)}}return h23Fall(m)}
 function histOf(m){const b=m.i*D.P;return Array.from({length:D.P},(_,q)=>D.G[b+q])}
 
 /* ============ follow-up / db ============ */

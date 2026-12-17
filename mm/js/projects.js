@@ -194,17 +194,18 @@ function statusOf(e){const f=fuOf(e.id);if(f.status)return f.status;if(e.src==='
    Toko dicocokkan ke member lewat: kode member → No HP sama → nama lengkap (pemilik + toko) persis → nama pemilik sama dengan
    member BARU (daftar ≥ 7 hari sebelum tgl survey/daftar, atau kode baru dari file sales) dan hanya bila calonnya tepat satu.
    Dihitung "sudah belanja" bila tanggal belanja terakhir ≥ acuan: P2 tgl survey · P3 tgl daftar · P5 awal promo bulan aktif (3 Nov / 2 Des) · P7 1 Okt. */
-/* 17 Des 2026: berlaku di SEMUA project (P1 ACC, P2 Klik belum belanja + toko kecil, P3 Loyalty Sleepers, P4 Survey Apps Klik, P6 PPOB, P7 Poin).
+/* 17 Des 2026: berlaku di semua project (P1 ACC, P2 Klik belum belanja + toko kecil, P3 Loyalty Sleepers, P4 Survey Apps Klik, P7 Poin)
+   KECUALI P6 PPOB — targetnya daftar PPOB / Mitra Indogrosir, bukan belanja (permintaan pengguna 17 Des 2026).
    Tanggal belanja terakhir = yang paling baru antara data sales (ISReport) dan kunjungan terakhir GARU Pemetaan MM (diperbarui otomatis tiap hari).
    Pembeda: "belanja setelah dikunjungi" (ada RKM project ini pada/sebelum tanggal belanja) vs "belanja tanpa dikunjungi". */
-const BUY_SRC={MAP:'P2 Klik · toko kecil',SVY:'Project 1',SLP:'P2 Klik · belum belanja',LMS:'Project 3',SVK:'Project 4',PPB:'Project 6',PON:'Project 7'};
+const BUY_SRC={MAP:'P2 Klik · toko kecil',SVY:'Project 1',SLP:'P2 Klik · belum belanja',LMS:'Project 3',SVK:'Project 4',PON:'Project 7'};
 const gkOf=m=>(m&&D.gk&&D.gk[U(m.code)])||null;
 function lastBuyX(m){const a=lastBuy(m),g=gkOf(m);if(g&&(!a||g>a))return{d:g,via:'GARU'};return a?{d:a,via:'sales'}:null}
 let _bix=null;
 function buyIdx(){if(_bix&&_bix.n===D.mem.length)return _bix;const ph={},full={},own={};
   for(const m of D.mem){const p=phone62(m.phone||m.phoneRaw);if(p)(ph[p]=ph[p]||[]).push(m);const f=nmKey(m.name);if(f.length>=5)(full[f]=full[f]||[]).push(m);const o=ownKey(m.name);if(o.length>=5)(own[o]=own[o]||[]).push(m)}
   return _bix={n:D.mem.length,ph,full,own}}
-function buyRef(e){if(e.src==='LMS')return LMS.from;if(e.src==='SVK'||e.src==='SLP')return new Date(2026,9,1);if(e.src==='PPB')return toDate(ppobPeriod().from);if(e.src==='PON')return toDate(PON_FROM); // P7: Excel survey tanpa tanggal → acuan 1 Okt
+function buyRef(e){if(e.src==='LMS')return LMS.from;if(e.src==='SVK'||e.src==='SLP')return new Date(2026,9,1);if(e.src==='PON')return toDate(PON_FROM); // P7: Excel survey tanpa tanggal → acuan 1 Okt
   const d=e.src==='SVY'?e.daftar:e.src==='MAP'?e.ts:null;return d||new Date(2026,10,1)}
 function buyMem(e){if(e.m)return{m:e.m,how:e.code?'kode member':'No HP'};const c=U(e.code||'');if(c&&D.byCode[c])return{m:D.byCode[c],how:'kode member'};const x=buyIdx();
   const one=l=>l&&l.length===1?l[0]:null;const ph=phoneOf(e);if(ph&&x.ph[ph]){const m=one(x.ph[ph])||x.ph[ph].slice().sort((a,b)=>(lastBuy(b)||0)-(lastBuy(a)||0))[0];return{m,how:'No HP'}}

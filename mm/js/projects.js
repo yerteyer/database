@@ -194,12 +194,17 @@ function statusOf(e){const f=fuOf(e.id);if(f.status)return f.status;if(e.src==='
    Toko dicocokkan ke member lewat: kode member → No HP sama → nama lengkap (pemilik + toko) persis → nama pemilik sama dengan
    member BARU (daftar ≥ 7 hari sebelum tgl survey/daftar, atau kode baru dari file sales) dan hanya bila calonnya tepat satu.
    Dihitung "sudah belanja" bila tanggal belanja terakhir ≥ acuan: P2 tgl survey · P3 tgl daftar · P5 awal promo bulan aktif (3 Nov / 2 Des) · P7 1 Okt. */
-const BUY_SRC={MAP:'Mapping',SVY:'Project 1',LMS:'Project 3',SVK:'Project 4'};
+/* 17 Des 2026: berlaku di SEMUA project (P1 ACC, P2 Klik belum belanja + toko kecil, P3 Loyalty Sleepers, P4 Survey Apps Klik, P6 PPOB, P7 Poin).
+   Tanggal belanja terakhir = yang paling baru antara data sales (ISReport) dan kunjungan terakhir GARU Pemetaan MM (diperbarui otomatis tiap hari).
+   Pembeda: "belanja setelah dikunjungi" (ada RKM project ini pada/sebelum tanggal belanja) vs "belanja tanpa dikunjungi". */
+const BUY_SRC={MAP:'P2 Klik · toko kecil',SVY:'Project 1',SLP:'P2 Klik · belum belanja',LMS:'Project 3',SVK:'Project 4',PPB:'Project 6',PON:'Project 7'};
+const gkOf=m=>(m&&D.gk&&D.gk[U(m.code)])||null;
+function lastBuyX(m){const a=lastBuy(m),g=gkOf(m);if(g&&(!a||g>a))return{d:g,via:'GARU'};return a?{d:a,via:'sales'}:null}
 let _bix=null;
 function buyIdx(){if(_bix&&_bix.n===D.mem.length)return _bix;const ph={},full={},own={};
   for(const m of D.mem){const p=phone62(m.phone||m.phoneRaw);if(p)(ph[p]=ph[p]||[]).push(m);const f=nmKey(m.name);if(f.length>=5)(full[f]=full[f]||[]).push(m);const o=ownKey(m.name);if(o.length>=5)(own[o]=own[o]||[]).push(m)}
   return _bix={n:D.mem.length,ph,full,own}}
-function buyRef(e){if(e.src==='LMS')return LMS.from;if(e.src==='SVK')return new Date(2026,9,1); // P7: Excel survey tanpa tanggal → acuan 1 Okt
+function buyRef(e){if(e.src==='LMS')return LMS.from;if(e.src==='SVK'||e.src==='SLP')return new Date(2026,9,1);if(e.src==='PPB')return toDate(ppobPeriod().from);if(e.src==='PON')return toDate(PON_FROM); // P7: Excel survey tanpa tanggal → acuan 1 Okt
   const d=e.src==='SVY'?e.daftar:e.src==='MAP'?e.ts:null;return d||new Date(2026,10,1)}
 function buyMem(e){if(e.m)return{m:e.m,how:e.code?'kode member':'No HP'};const c=U(e.code||'');if(c&&D.byCode[c])return{m:D.byCode[c],how:'kode member'};const x=buyIdx();
   const one=l=>l&&l.length===1?l[0]:null;const ph=phoneOf(e);if(ph&&x.ph[ph]){const m=one(x.ph[ph])||x.ph[ph].slice().sort((a,b)=>(lastBuy(b)||0)-(lastBuy(a)||0))[0];return{m,how:'No HP'}}
@@ -207,11 +212,17 @@ function buyMem(e){if(e.m)return{m:e.m,how:e.code?'kode member':'No HP'};const c
   const ref=buyRef(e),lim=new Date(+ref-7*864e5);const shop=n=>{const t=/\(([^)]*)/.exec(String(n||''));return t?nameToks(t[1].replace(/\b(TK|TOKO|KD|KEDAI|WR|WARUNG|KIOS)\b\.?/gi,'')).filter(w=>w.length>=3):[]};const es=shop(e.name);
   // nama pemilik sama saja belum cukup: No HP keduanya (bila ada) harus sama, dan nama toko (bila keduanya ada) harus punya kata yang sama
   const nw=(x.own[ownKey(e.name)]||[]).filter(m=>(!m.master||(toDate(m.reg)&&toDate(m.reg)>=lim))&&!(ph&&phone62(m.phone)&&phone62(m.phone)!==ph)&&!(es.length&&shop(m.name).length&&!shop(m.name).some(w=>es.includes(w))));const m=one(nw);return m?{m,how:'nama pemilik (member baru)'}:null}
-function buyOf(e){if(!e||!BUY_SRC[e.src])return null;const k=D.G;if(e._buy&&e._buy.k===k&&e._buy.n===D.mem.length&&e._buy.s===D.salesVer)return e._buy.v;
-  let v=null;const b=buyMem(e);if(b&&b.m){const lb=lastBuy(b.m);if(lb&&lb>=buyRef(e)){const q=D.periods.length-1;v={m:b.m,code:b.m.code,date:lb,how:b.how,gross:D.G[b.m.i*D.P+q]||0,struk:D.STK[b.m.i*D.P+q]||0}}}
-  e._buy={k,n:D.mem.length,s:D.salesVer,v};return v}
-const buyTxt=v=>v?`Sudah belanja ${fmtDs(v.date)} · ${v.code}`:'';
-function buyTag(e){const v=buyOf(e);if(!v)return'';return`<div><span class="tag good" data-tip="Dari data sales terbaru: belanja terakhir ${esc(fmtD(v.date))} (${esc(periodLabel(D.periods.length-1,true))}: ${esc(fmtS(v.gross))} · ${v.struk} struk). Dicocokkan lewat ${esc(v.how)}: ${esc(v.code)} · ${esc(v.m.name)}">🛒 ${esc(buyTxt(v))}</span></div>`}
+function buyOf(e){if(!e||!BUY_SRC[e.src])return null;const k=D.G;if(e._buy&&e._buy.k===k&&e._buy.n===D.mem.length&&e._buy.s===D.salesVer&&e._buy.r===D.rkm&&e._buy.g===D.gk)return e._buy.v;
+  let v=null;const b=buyMem(e);if(b&&b.m){const x=lastBuyX(b.m);const lb=x&&x.d;if(lb&&lb>=buyRef(e)){const q=D.periods.length-1;v={m:b.m,code:b.m.code,date:lb,via:x.via,how:b.how,gross:D.G[b.m.i*D.P+q]||0,struk:D.STK[b.m.i*D.P+q]||0};
+    const vs=visitOf(e);const vd=vs&&toDate(vs.date);v.vis=vd&&vd<=lb?vs:null;v.visLate=vd&&vd>lb?vs:null}}
+  e._buy={k,n:D.mem.length,s:D.salesVer,r:D.rkm,g:D.gk,v};return v}
+/* 'after' = belanja setelah dikunjungi · 'self' = belanja tanpa dikunjungi · '' = belum belanja sejak acuan project */
+const buyKind=e=>{const v=buyOf(e);return v?(v.vis?'after':'self'):''};
+const buyTxt=v=>v?`${v.vis?'Belanja setelah dikunjungi':'Belanja tanpa dikunjungi'} · ${fmtDs(v.date)}`:'';
+function buyTag(e){const v=buyOf(e);if(!v)return'';
+  const src=v.via==='GARU'?`kunjungan terakhir GARU Pemetaan MM${D.gkAsOf?' (per '+D.gkAsOf+')':''}`:`data sales (${periodLabel(D.periods.length-1,true)}: ${fmtS(v.gross)} · ${v.struk} struk)`;
+  const vt=v.vis?`Dikunjungi ${fmtD(toDate(v.vis.date))}${v.vis.pic?' oleh '+picLbl(v.vis.pic):''}, lalu belanja ${fmtD(v.date)}.`:v.visLate?`Belanja ${fmtD(v.date)} sebelum dikunjungi (${fmtD(toDate(v.visLate.date))}).`:'Belum ada kunjungan RKM untuk project ini; toko belanja sendiri.';
+  return`<div><span class="tag ${v.vis?'good':'warn'}" data-tip="${esc(vt)} Sumber tanggal belanja: ${esc(src)}. Acuan project: belanja sejak ${esc(fmtD(buyRef(e)))}. Dicocokkan lewat ${esc(v.how)}: ${esc(v.code)} · ${esc(v.m.name)}">${v.vis?'✓':'🛒'} ${esc(buyTxt(v))}</span></div>`}
 /* Project 5 (dulu 7) hanya berisi toko yang (permintaan pengguna 28 Nov, diperbarui 2 Des):
    · BELUM jadi member — kode member ada di CMS, atau No HP / nama toko cocok dengan member di data dashboard
    · sudah ada surveyornya, ATAU belum (PIC sementara per kelurahan; daftarnya dikirim ke pengguna untuk di-set di CMS)

@@ -270,9 +270,10 @@ function applyOverlays(){restoreBase();
   const h=location.hash.slice(1);if(VIEWS[h])S.view=h;
   $('#main').innerHTML='<div class="loading"><div class="spin"></div><b>Menyiapkan database Member Merah…</b><span class="mut">Member Merah · sales · peta</span></div>';
   const gkP=getEnc('garu_koord').catch(e=>{console.warn('garu_koord',e&&e.message);return null});
+  const gvP=getEnc('garu_kunj').catch(e=>{console.warn('garu_kunj',e&&e.message);return null});
   const h23mP=getEnc('hist2324m').catch(e=>{console.warn('hist2324m',e&&e.message);return null});
   try{const [mem,agg,rkm,proj]=await Promise.all(['members','agg','rkm','projects'].map(n=>getData(n)));
-    D.agg=agg;loadMembers(mem);addHistMembers(await h23mP);applyGaruKoord(await gkP);D.rkm=rkm.map(r=>({code:String(r[0]),name:r[1],date:r[2],pic:r[3],type:r[4],issues:r[5],notes:r[6]||'',matched:r[9],sum:r[10]||''}));D.rkm.sort((a,b)=>a.date.localeCompare(b.date));
+    D.agg=agg;loadMembers(mem);addHistMembers(await h23mP);applyGaruKoord(await gkP);applyGaruKunj(await gvP);D.rkm=rkm.map(r=>({code:String(r[0]),name:r[1],date:r[2],pic:r[3],type:r[4],issues:r[5],notes:r[6]||'',matched:r[9],sum:r[10]||''}));D.rkm.sort((a,b)=>a.date.localeCompare(b.date));
     D.rkmBy={};D.rkm.forEach(r=>{(D.rkmBy[U(r.code)]=D.rkmBy[U(r.code)]||[]).push(r)});
     Object.entries(proj.datasets||{}).forEach(([k,v])=>{S.raw[k]=v;S.meta[k]={fileName:v.fileName,updatedAt:v.updatedAt};S.src[k]='baseline'});
     try{S.raw.picmap=await getEnc('picmap');S.src.picmap='baseline';S.meta.picmap={fileName:'Pembagian_Member_per_Advisor_IGR_PKU.xlsx'}}catch(e){console.warn('picmap',e&&e.message)}

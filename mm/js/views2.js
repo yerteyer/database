@@ -120,9 +120,11 @@ function vProject(){const f=F('project');let P=f.p||'svy';if(!PROJ[P])P=f.p='svy
   const picC=countBy(rows,r=>picOf(r)||NO_PIC);
   const visBase=rows;
   if(P==='zb'&&f.zst)rows=rows.filter(r=>zbSt(r)===f.zst);if(P!=='zb'&&f.st)rows=rows.filter(r=>statusOf(r)===f.st);if(f.pic)rows=rows.filter(r=>(picOf(r)||NO_PIC)===f.pic);if(f.vis)rows=rows.filter(r=>!!visitOf(r)===(f.vis==='y'));
+  const buyBase=rows;if(f.buy&&rows.some(r=>BUY_SRC[r.src]))rows=rows.filter(r=>BUY_SRC[r.src]&&buyKind(r)===(f.buy==='no'?'':f.buy));
   if(f.q){const q=f.q.toLowerCase();rows=rows.filter(r=>[r.name,r.code,r.kel,r.addr,picOf(r),r.alasan,fuOf(r.id).note].join(' ').toLowerCase().includes(q))}
   rows=projSort(P,sub,rows);S._projRows=rows;
   if(P!=='zb'&&P!=='adm')h+=visitCard(visBase);
+  h+=buyStrip(buyBase);
   h+=projStats(P,sub,rows);
   h+=`<div class="fbar"><input class="search" placeholder="Cari nama, kode, kelurahan, catatan…" data-act="fq" data-v="project" value="${esc(f.q||'')}">${P==='zb'?selectF('project.zst','Status undangan',[{v:'',l:'Semua'},...ZB.ST.map(s=>({v:s,l:s}))],f.zst)+`<button class="btn wa" data-act="zb-queue">▶ ${TODAY>=ZB.h1?'Pengingat H-1':'WA undangan'} berurutan</button>`+(isOwner()?'<button class="btn sm ghost" data-act="zb-evt">✎ Detail acara</button>':''):selectF('project.st','Follow-up',[{v:'',l:'Semua'},...FU_ST.map(s=>({v:s,l:s}))],f.st)+(P==='adm'?'<button class="btn wa" data-act="adm-queue">▶ WA berurutan</button>':'')}<span class="sp"></span>
    <button class="btn" data-act="x-xls">${IC.xls} Excel</button><button class="btn" data-act="x-ppt">${IC.ppt} PPT project</button>${P==='adm'?'':projRouteBtn(rows)+mymapsLinkBtn(P)}<button class="btn" data-act="wa-tpl">Template WA</button><button class="btn" data-act="list-adv">${IC.wa} Kirim daftar ke advisor</button>${P==='map'||(P==='klik'&&sub==='map')?'<button class="btn pri" data-act="form" data-k="map">✎ Isi Get Member</button>':'<button class="btn pri" data-act="form" data-k="rkm">✎ Isi RKM</button>'}</div>
@@ -130,6 +132,10 @@ function vProject(){const f=F('project');let P=f.p||'svy';if(!PROJ[P])P=f.p='svy
   h+=projMapCard(rows);
   h+=projTable(P,sub,rows);return h;
 }
+/* Sudah belanja (data sales + kunjungan terakhir GARU Pemetaan MM): belum belanja / setelah dikunjungi / tanpa dikunjungi — semua project (17 Des 2026) */
+function buyStrip(rows){const r2=rows.filter(r=>BUY_SRC[r.src]);if(!r2.length)return'';const f=F('project');const c=countBy(r2,r=>buyKind(r)||'no');
+  const b=(k,l,n,tip)=>`<button class="${(f.buy||'')===k?'on':''}" data-act="fset" data-v="project.buy" data-k="${k}" data-tip="${esc(tip)}">${l} <b>${fmtN(n)}</b></button>`;
+  return`<div class="fbar"><div class="seg-t">${b('','Semua',r2.length,'Semua toko/member di daftar ini')}${b('no','Belum belanja',c.no||0,'Belum belanja sejak acuan project — tetap di layer My Maps')}${b('after','✓ Belanja setelah dikunjungi',c.after||0,'Sudah dikunjungi (RKM) lalu belanja — keluar dari layer My Maps')}${b('self','🛒 Belanja tanpa dikunjungi',c.self||0,'Belanja sendiri tanpa/sebelum dikunjungi — keluar dari layer My Maps')}</div>${D.gkAsOf?`<span class="small muted">kunjungan terakhir GARU per ${esc(D.gkAsOf)}</span>`:''}</div>`}
 /* Kunjungan RKM 1 Nov – RKM terakhir: hanya tampil setelah satu PIC dipilih */
 function visitCard(rows){const f=F('project');const x=visitIdx();if(!f.pic||f.pic===NO_PIC||!x.last)return'';
   const mine=rows.filter(r=>(picOf(r)||NO_PIC)===f.pic);if(!mine.length)return'';const v=mine.filter(r=>visitOf(r)).length,n=mine.length,q=v/n;

@@ -111,6 +111,10 @@ const h23Fall=m=>m.h23l&&(D.periods[0]||'')>'2024-12'?m.h23l:null;
 function applyGaruKoord(K){if(!K||!Array.isArray(K.c))return 0;let n=0;for(const r of K.c){const m=D.byCode[U(r[0])];if(!m||m.coord)continue;
   m.lat=r[1];m.lng=r[2];m.coord={lat:r[1],lng:r[2]};m.coordSrc='GARU';if(m.km==null&&typeof kmFrom==='function')m.km=Math.round(kmFrom(IGR_PKU,m.coord)*10)/10;n++}
   D.garuKoord={n,asOf:K.asOf||''};return n}
+/* Kunjungan (belanja) terakhir per member dari GARU Pemetaan MM, diperbarui otomatis tiap hari (permintaan pengguna 17 Des 2026).
+   Dipakai untuk tanda "sudah belanja" di semua project; data sales/hari tetap dari ISReport. */
+function applyGaruKunj(K){D.gk=null;D.gkAsOf='';if(!K||!Array.isArray(K.c))return 0;const o={};for(const r of K.c){const s=String(r[1]||'');if(!/^\d{8}$/.test(s))continue;
+  o[U(r[0])]=new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8))}D.gk=o;D.gkAsOf=K.asOf||'';return Object.keys(o).length}
 /* tombol muat riwayat 2023–2024 (hanya saat dibutuhkan — permintaan pengguna 17 Des: dashboard lebih ringan di HP) */
 function h23Btn(){if(D._h23===2||(D.periods[0]||'')<'2025')return'';return`<button class="btn sm h23b" data-act="h23" ${D._h23===1?'disabled':''}>${D._h23===1?'Memuat riwayat 2023–2024…':'＋ Tampilkan 2023–2024'}</button>`}
 function prependHist(H){const K=(H&&H.periods||[]).length;if(!K||D.periods.includes(H.periods[0]))return 0;

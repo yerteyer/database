@@ -188,7 +188,7 @@ const KLIK_PICS=new Set(['JONI','WELLY','AHMAD']);
 const picOf=e=>{if(admKmOf(e))return ADMIN;const p=U(fuOf(e.id).pic||e.pic||(e.code&&lastRkm(e.code)?.pic)||'');return e.klikProj&&!KLIK_PICS.has(p)?'AHMAD':p};
 const coordOf=e=>parseCoord(fuOf(e.id).coord)||e.coord||null;
 const phoneOf=e=>phone62(fuOf(e.id).phone)||e.phone||'';
-function statusOf(e){const f=fuOf(e.id);if(f.status)return f.status;if(e.src==='SLP'&&e.back)return'Berhasil';if(e.src==='LMS'&&e.eligible)return'Berhasil';if(e.src==='MAP'&&e.cat==='BERHASIL')return'Berhasil';return'Belum dihubungi'}
+function statusOf(e){const f=fuOf(e.id);if(f.status)return f.status;if(e.src==='SVY'&&aktOf(e))return'Berhasil';if(e.src==='SLP'&&e.back)return'Berhasil';if(e.src==='LMS'&&e.eligible)return'Berhasil';if(e.src==='MAP'&&e.cat==='BERHASIL')return'Berhasil';return'Belum dihubungi'}
 /* ===== Sudah belanja · Project 2, 3, 5, 7 =====
    Dicek dari data sales terbaru (upload sales per member maupun per struk → D.G / D.LD), jadi ikut berubah tiap ada update sales.
    Toko dicocokkan ke member lewat: kode member → No HP sama → nama lengkap (pemilik + toko) persis → nama pemilik sama dengan
@@ -219,8 +219,18 @@ function buyOf(e){if(!e||!BUY_SRC[e.src])return null;const k=D.G;if(e._buy&&e._b
   e._buy={k,n:D.mem.length,s:D.salesVer,r:D.rkm,g:D.gk,v};return v}
 /* 'after' = belanja setelah dikunjungi · 'self' = belanja tanpa dikunjungi · '' = belum belanja sejak acuan project */
 const buyKind=e=>{const v=buyOf(e);return v?(v.vis?'after':'self'):''};
+/* Project 1: aktivasi kartu dari GARU "Aktivasi MM" (diperbarui otomatis tiap hari; 17 Des 2026, usulan no.2).
+   Dicocokkan lewat No HP calon, atau lewat member yang cocok (kode / No HP / nama) — aktivasi paling cepat 30 hari sebelum tgl daftar. */
+let _akt=null;
+function aktIdx(){if(_akt&&_akt.src===D.akt)return _akt;const byC={},byP={};for(const r of (D.akt&&D.akt.c)||[]){const s=String(r[1]||'');if(!/^\d{8}$/.test(s))continue;
+  const o={code:r[0],date:new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8))};byC[U(r[0])]=o;if(r[2])byP[r[2]]=o}return _akt={src:D.akt,byC,byP}}
+function aktOf(e){if(!e||e.src!=='SVY'||!D.akt)return null;const x=aktIdx();const ph=phoneOf(e);let a=ph&&x.byP[ph]?{...x.byP[ph],how:'No HP'}:null;
+  if(!a){const b=buyMem(e);if(b&&b.m&&x.byC[U(b.m.code)])a={...x.byC[U(b.m.code)],how:b.how}}
+  if(!a||(e.daftar&&a.date<new Date(+e.daftar-30*864e5)))return null;return a}
+function aktTag(e){const a=aktOf(e);if(!a)return'';return`<div><span class="tag good" data-tip="Aktivasi kartu Member Merah tercatat di GARU (Aktivasi MM) ${esc(fmtD(a.date))} · kode ${esc(a.code)} · dicocokkan lewat ${esc(a.how)}${D.akt&&D.akt.asOf?' · data per '+esc(D.akt.asOf):''}">✓ Sudah aktivasi kartu · ${esc(fmtDs(a.date))}</span></div>`}
 const buyTxt=v=>v?`${v.vis?'Belanja setelah dikunjungi':'Belanja tanpa dikunjungi'} · ${fmtDs(v.date)}`:'';
-function buyTag(e){const v=buyOf(e);if(!v)return'';
+function buyTag(e){return(e&&e.src==='SVY'?aktTag(e):'')+buyTag0(e)}
+function buyTag0(e){const v=buyOf(e);if(!v)return'';
   const src=v.via==='GARU'?`kunjungan terakhir GARU Pemetaan MM${D.gkAsOf?' (per '+D.gkAsOf+')':''}`:`data sales (${periodLabel(D.periods.length-1,true)}: ${fmtS(v.gross)} · ${v.struk} struk)`;
   const vt=v.vis?`Dikunjungi ${fmtD(toDate(v.vis.date))}${v.vis.pic?' oleh '+picLbl(v.vis.pic):''}, lalu belanja ${fmtD(v.date)}.`:v.visLate?`Belanja ${fmtD(v.date)} sebelum dikunjungi (${fmtD(toDate(v.visLate.date))}).`:'Belum ada kunjungan RKM untuk project ini; toko belanja sendiri.';
   return`<div><span class="tag ${v.vis?'good':'warn'}" data-tip="${esc(vt)} Sumber tanggal belanja: ${esc(src)}. Acuan project: belanja sejak ${esc(fmtD(buyRef(e)))}. Dicocokkan lewat ${esc(v.how)}: ${esc(v.code)} · ${esc(v.m.name)}">${v.vis?'✓':'🛒'} ${esc(buyTxt(v))}</span></div>`}

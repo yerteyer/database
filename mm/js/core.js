@@ -107,6 +107,10 @@ function addHistMembers(L){const codes=(L&&L.m)||[],nm=(L&&L.nm)||[];const add=[
 function h23Last(L){const lc=(L&&L.lc)||[],ll=(L&&L.ll)||[];lc.forEach((c,j)=>{const m=D.byCode[U(c)];const v=ll[j];if(m&&v)m.h23l=new Date(Math.floor(v/10000),Math.floor(v/100)%100-1,v%100)})}
 /* dipakai hanya selama riwayat 2023–2024 belum dimuat (periode pertama ≥ 2025) */
 const h23Fall=m=>m.h23l&&(D.periods[0]||'')>'2024-12'?m.h23l:null;
+/* koordinat dari pemetaan GARU (data/x/garu_koord.txt) — hanya untuk member yang koordinatnya masih kosong (permintaan pengguna 17 Des 2026) */
+function applyGaruKoord(K){if(!K||!Array.isArray(K.c))return 0;let n=0;for(const r of K.c){const m=D.byCode[U(r[0])];if(!m||m.coord)continue;
+  m.lat=r[1];m.lng=r[2];m.coord={lat:r[1],lng:r[2]};m.coordSrc='GARU';if(m.km==null&&typeof kmFrom==='function')m.km=Math.round(kmFrom(IGR_PKU,m.coord)*10)/10;n++}
+  D.garuKoord={n,asOf:K.asOf||''};return n}
 /* tombol muat riwayat 2023–2024 (hanya saat dibutuhkan — permintaan pengguna 17 Des: dashboard lebih ringan di HP) */
 function h23Btn(){if(D._h23===2||(D.periods[0]||'')<'2025')return'';return`<button class="btn sm h23b" data-act="h23" ${D._h23===1?'disabled':''}>${D._h23===1?'Memuat riwayat 2023–2024…':'＋ Tampilkan 2023–2024'}</button>`}
 function prependHist(H){const K=(H&&H.periods||[]).length;if(!K||D.periods.includes(H.periods[0]))return 0;

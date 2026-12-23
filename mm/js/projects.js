@@ -155,7 +155,8 @@ const RKM_PREF={SVK:/AKTIVASI/,LOY:/LOYALTY|REGULER/,SVY:/AKTIVASI/,MAP:/AKTIVAS
 const ADM_DONE=new Set(['Janji belanja / aktivasi','Berhasil','Tidak berminat']);
 function admVisit(e){if(!e||!e.id||!admKmOf(e))return null;const f=fuOf(e.id);const note=String(f.note||'').trim();if(!note&&!ADM_DONE.has(f.status))return null;
   const d=String(f.at||'').slice(0,10);if(d&&d<rkmFromOf(e))return null;return{adm:1,date:d||iso(TODAY),pic:ADMIN,type:'',issues:'',notes:note||f.status}}
-function visitOf(e){return visitRkm(e)||admVisit(e)}
+/* P4: calon yang sudah dihapus / tidak ada lagi di CMS surveyor = sudah ditindaklanjuti tim (permintaan pengguna 23 Des 2026) → dihitung sudah RKM/dikunjungi */
+function visitOf(e){return visitRkm(e)||admVisit(e)||(e&&e.cmsDel?{date:e.cmsDel,del:1}:null)}
 function visitRkm(e){const x=visitIdx();const c=U(e.code);const vis=e.klik?D.M.klikVis:null;const pref=RKM_PREF[e.src]||null;const from=rkmFromOf(e);
   const pick=l=>{if(!l)return null;let any=null;for(let i=l.length-1;i>=0;i--){const r=l[i];if(vis&&!vis.has(U(r.pic)))continue;if(r.date<from)continue;if(!pref||pref.test(U(r.type)))return r;if(!any)any=r}return any};
   if(c&&x.byCode[c])return pick(x.byCode[c]);
@@ -241,7 +242,7 @@ function buyTag0(e){const v=buyOf(e);if(!v)return'';
    · dalam radius 15 km dari Indogrosir Pekanbaru (titik kosong / tidak masuk akal ikut dikeluarkan) */
 const IGR_PKU={lat:0.4514320700968662,lng:101.41736147222412},SVK_KM=15; // titik IGR Pekanbaru (dikonfirmasi pengguna 15 Des 2026)
 function kmFrom(a,b){const R=6371,t=x=>x*Math.PI/180;const dl=t(b.lat-a.lat),dg=t(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-function svkClean(o){const all=o.rows;const memOf=e=>e.code||(e.m&&e.m.code)||((typeof buyMem==='function'&&buyMem(e))||{}).m?.code||'';
+function svkClean(o){const del0=o.rows.filter(e=>e.cmsDel);const all=o.rows.filter(e=>!e.cmsDel);const memOf=e=>e.code||(e.m&&e.m.code)||((typeof buyMem==='function'&&buyMem(e))||{}).m?.code||'';
   /* calon tanpa surveyor → PIC sementara = PIC yang paling sering kunjungan RKM di kelurahannya (fallback kecamatan) — permintaan pengguna 2 Des */
   const nk=x=>U(x||'').replace(/[^A-Z]/g,'');const kel={},kec={};
   (D.rkm||[]).forEach(r=>{const m=D.byCode[U(r.code)];if(!m||!r.pic)return;const pc=U(r.pic);[[kel,nk(m.vil)],[kec,nk(m.dist)]].forEach(([t,k])=>{if(!k)return;const c=t[k]=t[k]||{};c[pc]=(c[pc]||0)+1})});
@@ -263,7 +264,9 @@ function svkClean(o){const all=o.rows;const memOf=e=>e.code||(e.m&&e.m.code)||((
     if(e.sv)return;e.svAuto=1;if(hor){e.pic=e.horPic;e.picHow=e.horHow}else{const g=pickPic(e,okP);e.pic=g.pic;e.picHow=g.how}
     nosv.push(e)});
   rest.sort((a,b)=>((b.tgl||0)-(a.tgl||0))||(+b.noSurvey||0)-(+a.noSurvey||0));
-  o.rows=rest;o.drop={mem,nosv,far,dup,total:all.length}}
+  const dk=new Set(rest.flatMap(e=>[e.phone&&'p:'+e.phone,e.owner&&e.toko&&'n:'+nmKey(e.owner)+'|'+nmKey(e.toko)].filter(Boolean)));
+  const del=del0.filter(e=>{e.km=e.coord?kmFrom(IGR_PKU,e.coord):null;const ks=[e.phone&&'p:'+e.phone,e.owner&&e.toko&&'n:'+nmKey(e.owner)+'|'+nmKey(e.toko)].filter(Boolean);if(ks.some(x=>dk.has(x)))return false;ks.forEach(x=>dk.add(x));return true});
+  o.rows=rest.concat(del);o.drop={mem,nosv,far,dup,total:all.length,del:del.length}}
 function memEnt(m){return{id:m.id,src:'MEM',code:m.code,name:m.name,m,coord:m.coord,phone:m.phone,kel:title(m.vil),kec:title(m.dist),addr:m.addr,seg:m.seg,sub:m.sub}}
 function entOf(id){if(!id)return null;if(D.M.byId&&D.M.byId[id])return D.M.byId[id];if(id.startsWith('M-')){const m=D.mem.find(x=>x.id===id);return m?memEnt(m):null}return null}
 

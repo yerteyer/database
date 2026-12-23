@@ -13,14 +13,14 @@ function svkPicKey(name){const t=U(name).split(/[^A-Z]+/).filter(Boolean);if(!t.
   for(const k of keys)if(k.length>=4&&t.some(w=>w.length>=4&&(w.startsWith(k)||k.startsWith(w))))return k;
   return t[0]}
 function parseSvk(ds){const out={rows:[],ok:false,kota:{}};const A=ds&&ds.sheets&&ds.sheets.main;if(!A)return out;const hi=findHdrRow(A,[/NO SURVEY|SURVEYOR/,/NAMA/]);if(hi<0)return out;const h=A[hi];
-  const ix={no:hdrIdx(h,/NO\.? ?SURVEY/),own:hdrIdx(h,/NAMA PEMILIK/),toko:hdrIdx(h,/NAMA TOKO/),hp:hdrIdx(h,/TELEPON|NO\.? ?HP|WHATSAPP/),sv:hdrIdx(h,/SURVEYOR/),al:hdrIdx(h,/ALAMAT/),kota:hdrIdx(h,/KOTA|KAB/),kec:hdrIdx(h,/KECAMATAN/),kel:hdrIdx(h,/KELURAHAN/),co:hdrIdx(h,/KOORDINAT/),foto:hdrIdx(h,/FOTO|GAMBAR|IMAGE/),kode:hdrIdx(h,/KODE MEMBER/),stm:hdrIdx(h,/STATUS MEMBER/),jm:hdrIdx(h,/JENIS MEMBER/),sub:hdrIdx(h,/SUB OUTLET/),tgl:hdrIdx(h,/TANGGAL|TGL/)};
+  const ix={no:hdrIdx(h,/NO\.? ?SURVEY/),own:hdrIdx(h,/NAMA PEMILIK/),toko:hdrIdx(h,/NAMA TOKO/),hp:hdrIdx(h,/TELEPON|NO\.? ?HP|WHATSAPP/),sv:hdrIdx(h,/SURVEYOR/),al:hdrIdx(h,/ALAMAT/),kota:hdrIdx(h,/KOTA|KAB/),kec:hdrIdx(h,/KECAMATAN/),kel:hdrIdx(h,/KELURAHAN/),co:hdrIdx(h,/KOORDINAT/),foto:hdrIdx(h,/FOTO|GAMBAR|IMAGE/),kode:hdrIdx(h,/KODE MEMBER/),stm:hdrIdx(h,/STATUS MEMBER/),jm:hdrIdx(h,/JENIS MEMBER/),sub:hdrIdx(h,/SUB OUTLET/),tgl:hdrIdx(h,/TANGGAL|TGL/),del:hdrIdx(h,/DIHAPUS/)};
   const seen={};
   for(let i=hi+1;i<A.length;i++){const r=A[i];if(!r)continue;let own=String(r[ix.own]??'').trim();if(/^\d{12,}$/.test(own)||/\d{1,2}[-/]\d{1,2}[-/]\d{4}/.test(own))own='';const toko=String(r[ix.toko]??'').trim();if(!own&&!toko)continue;
     const no=String(r[ix.no]??'').replace(/^#/,'').trim();let id='SVK-'+safeId(no||hash(own+'|'+toko));while(seen[id])id+='x';seen[id]=1;
     const hp=String(r[ix.hp]??'').replace(/\D/g,'');const sv=String(r[ix.sv]??'').trim();const foto=String(r[ix.foto]??'').trim();const kota=title(String(r[ix.kota]??'').trim());
     const name=title(own||toko)+(toko&&own?' ('+title(toko)+')':'');
     const kode=ix.kode>=0?U(r[ix.kode]??'').trim():'';const jm=ix.jm>=0?U(r[ix.jm]??''):'';const sub=ix.sub>=0?String(r[ix.sub]??'').trim():'';
-    out.rows.push({id,src:'SVK',code:/^[A-Z0-9]{5,6}$/.test(kode)?kode:'',memCms:ix.stm>=0?String(r[ix.stm]??'').trim():'',jm,sub,tgl:ix.tgl>=0?toDate(r[ix.tgl]):null,name,owner:title(own),toko:title(toko),noSurvey:no,sv,pic:svkPicKey(sv),picHow:'Excel survey (surveyor)',addr:String(r[ix.al]??'').trim(),
+    out.rows.push({id,src:'SVK',cmsDel:ix.del>=0&&r[ix.del]?String(r[ix.del]).slice(0,10):'',code:/^[A-Z0-9]{5,6}$/.test(kode)?kode:'',memCms:ix.stm>=0?String(r[ix.stm]??'').trim():'',jm,sub,tgl:ix.tgl>=0?toDate(r[ix.tgl]):null,name,owner:title(own),toko:title(toko),noSurvey:no,sv,pic:svkPicKey(sv),picHow:'Excel survey (surveyor)',addr:String(r[ix.al]??'').trim(),
       city:kota,kec:title(r[ix.kec]||''),kel:title(r[ix.kel]||''),phone:hp.length>=9?phone62(hp):'',coord:parseCoord(r[ix.co]),foto:/^https?:\/\//i.test(foto)?foto:'',seg:/HOREKA/.test(jm)?'HOREKA':(segFromSub(sub)||segFromText(toko,own)),m:null});
     out.kota[kota||'-']=(out.kota[kota||'-']||0)+1}
   out.ok=out.rows.length>0;return out}

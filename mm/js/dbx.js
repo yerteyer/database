@@ -1,11 +1,11 @@
 'use strict';
 /* ===== Pengalaman tabel ala aplikasi database (tampilan tersimpan, kolom, kerapatan, pintasan, undo) =====
    Preferensi disimpan per browser (localStorage); bila tidak tersedia, tabel tetap jalan dengan bawaan. */
-const DBX_KEY='igr2_dbx';const DBX_VIEWS=['database','penurunan'];
+const DBX_KEY='igr2_dbx';const DBX_VIEWS=['database','penurunan','dbklik','dbtmi'];
 const DBX=(()=>{try{return JSON.parse(localStorage.getItem(DBX_KEY)||'{}')||{}}catch(e){return{}}})();
 ['cols','size','views','last'].forEach(k=>{if(!DBX[k]||typeof DBX[k]!=='object')DBX[k]={}});
 const dbxSave=debounce(()=>{try{localStorage.setItem(DBX_KEY,JSON.stringify(DBX))}catch(e){}},400);
-const dbxCols=v=>Array.isArray(DBX.cols[v])?DBX.cols[v]:MCOLS.filter(c=>c.on).map(c=>c.k);
+const dbxCols=v=>Array.isArray(DBX.cols[v])?DBX.cols[v]:MCOLS.filter(c=>c.on||(v==='dbklik'&&c.k==='klik')).map(c=>c.k);
 const dbxSize=v=>[25,50,100,200].includes(DBX.size[v])?DBX.size[v]:50;
 const dbxDense=()=>!!DBX.dense;
 /* filter yang ikut disimpan di tampilan (status, filter, urutan) */
@@ -41,7 +41,7 @@ async function bulkFU(field,val,label){const ids=[...S.sel];const prev=ids.map(i
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,v=el.dataset.v,k=el.dataset.k;
   if(a==='fclr'){const [vw,key]=v.split('.');const f=F(vw);delete f[key];f.page=0;rerender()}
   else if(a==='fmore'){const f=F(v);const act=activeFilters(v);f.more=!(f.more||MORE_F.some(x=>act[x]!=null));if(!f.more)MORE_F.forEach(x=>delete f[x]);rerender()}
-  else if(a==='stmore'){const f=F('database');f.stmore=!f.stmore;rerender()}
+  else if(a==='stmore'){const f=F(v||'database');f.stmore=!f.stmore;rerender()}
   else if(a==='dbx-dense'){DBX.dense=!DBX.dense;dbxSave();rerender()}
   else if(a==='dbx-cols')colsModal(v);
   else if(a==='dbx-view'){const x=k[0]==='u'?savedViews(v)[+k.slice(1)]:(PRESETS[v]||[])[+k.slice(1)];if(x)applyView(v,x.f)}

@@ -98,6 +98,7 @@ function waTplModal(keys=Object.keys(WA_DEF)){modal('Template pesan WhatsApp',`<
 function entRow(e){const c=coordOf(e);const r=e.code?R(e.code):null;const fu=fuOf(e.id);
   const o={ID:e.id,Nama:e.name,Kode:e.code||'',Segmen:segOf(e),'Sub Outlet':e.sub||'',Kelurahan:e.kel||'',Kecamatan:e.kec||'',Alamat:e.addr||'','No HP':phoneOf(e),PIC:picOf(e),'Status Follow Up':e.src==='ZB'?zbSt(e):statusOf(e),'Tanggal Janji':fu.due||'',Catatan:fu.note||'',Koordinat:c?`${c.lat},${c.lng}`:'','Link Google Maps':gmapsPt(c),'Poin IGR':poinTxt(e)};
   if(r)Object.assign(o,{[`Sales ${periodLabel(CALC.p,true)}`]:Math.round(r.cur),[`Sales ${periodLabel(CALC.c,true)}${CALC.pr!==1?' (pro-rata)':''}`]:Math.round(r.prevAdj),'Selisih':Math.round(r.delta),'Perubahan %':isFinite(r.chg)?+r.chg.toFixed(3):'','Status Sales':ST[r.st].l,'Belanja Terakhir':iso(r.last)});
+  if(e.code&&typeof klikOf==='function'){const k=klikOf(D.byCode[U(e.code)]);if(k)Object.assign(o,{'Jenis Member Klik':k[4]>0?'Mix (Klik + belanja langsung)':'Hanya Klik',['Sales Klik (sejak '+periodKeyLbl(D.klik.from)+')']:Math.round(k[0]),'Struk Klik':k[1],'Sales Belanja Langsung':Math.round(k[3]),'Struk Belanja Langsung':k[4],'Porsi Klik %':k[0]+k[3]?+(k[0]/(k[0]+k[3])).toFixed(3):'','Klik Pertama':k[5],'Klik Terakhir':k[6]})}
   {const v=e.id?visitOf(e):null;Object.assign(o,{['Dikunjungi sejak '+fmtDs(toDate(rkmFromOf(e)))]:v?'YA':'BELUM','Tgl Kunjungan RKM':v?v.date:'','Jenis RKM':v?(v.adm?'CATATAN ADMIN':U(v.type||'')):'','Advisor RKM':v?U(v.pic||''):'','Catatan RKM':v?rkmBrief(v):''});if(e.kecilSrc)o['Asal toko kecil']=e.kecilSrc.join(' · ')}
   if(BUY_SRC[e.src]){const b=buyOf(e);Object.assign(o,{'Sudah Belanja':b?(b.vis?'YA · setelah dikunjungi':'YA · tanpa dikunjungi'):'BELUM','Tgl Belanja Terakhir':b?iso(b.date):'','Sumber Tgl Belanja':b?(b.via==='GARU'?'GARU Pemetaan MM':'Data sales'):'','Kode Member (sales)':b?b.code:'','Dicocokkan lewat':b?b.how:''})}
   if(e.src==='LOY')Object.assign(o,{Target:e.target,'Capai Non Rokok':Math.round(e.ach),'% Capai':+e.achPct.toFixed(3),Proyeksi:Math.round(e.proj),'Status Target':e.st,'Kurang per Hari':Math.round(e.gapDay),'Hadiah (ctn)':e.hadiah});
@@ -120,13 +121,14 @@ async function xlsx(sheets,name){await needLib('xlsx');const wb=XLSX.utils.book_
 function currentEnts(){const v=S.view;
   if(v==='project')return S._projRows||[];
   if(v==='database')return memberFilter('database',CALC.rows).map(r=>memEntOf(r.m));
+  if(v==='dbklik'||v==='dbtmi'){const f=F(v);let b=CALC.rows.filter(r=>v==='dbklik'?klikOf(r.m):isTMI(r.m));if(v==='dbklik'&&f.kt)b=b.filter(r=>klikType(klikOf(r.m))===f.kt);return memberFilter(v,b).map(r=>memEntOf(r.m))}
   if(v==='penurunan'){const f=F('penurunan');return memberFilter('penurunan',CALC.rows.filter(r=>pnPick(f,r))).map(r=>memEntOf(r.m))}
   if(v==='wilayah')return MAPCFG.wilayah().map(p=>entOf(p.id)).filter(Boolean);
   if(v==='kunjungan'){const s=new Set();return D.rkm.map(r=>D.byCode[U(r.code)]).filter(m=>m&&!s.has(m.id)&&s.add(m.id)).map(memEntOf)}
   if(v==='ringkasan')return CALC.rows.filter(r=>r.st==='turun'||r.st==='absen').sort((a,b)=>a.delta-b.delta).slice(0,500).map(r=>memEntOf(r.m));
   return[]}
 function viewName(){const v=S.view;if(v==='project'){const f=F('project');const P=f.p||'svy';return PROJ[P].t+(P==='klik'?(' - '+((f.sub||'slp')==='slp'?'Sleeper':'Toko kecil')):'')+' - '+((f.seg||{})[P]?SEG_LBL[(f.seg||{})[P]]||'Semua':(P==='klik'||P==='loy'||P==='zb'?'Semua':'Reguler'))}
-  return{ringkasan:'Prioritas penurunan',database:'Database member',penurunan:'Penurunan sales',wilayah:'Wilayah',kunjungan:'Kunjungan MR',tindak:'Tindak lanjut',produk:'Produk'}[v]||v}
+  return{ringkasan:'Prioritas penurunan',database:'Database member',dbklik:'Database Klik'+(F('dbklik').kt?' - '+(F('dbklik').kt==='mix'?'Mix':'Hanya Klik'):''),dbtmi:'Database TMI',penurunan:'Penurunan sales',wilayah:'Wilayah',kunjungan:'Kunjungan MR',tindak:'Tindak lanjut',produk:'Produk'}[v]||v}
 async function exportXlsx(){const v=S.view;
   if(v==='produk'){const P=D.prod[D.periods[CALC.p]]||[];return xlsx([['Produk '+periodLabel(CALC.p,true),P.map(x=>({PLU:x[0],Deskripsi:x[1],Divisi:x[2],Dept:x[3],Kategori:x[4],Member:x[5],Struk:x[6],Qty:x[7],Gross:x[8],Margin:x[9]}))]],'Produk '+periodLabel(CALC.p,true))}
   if(v==='kunjungan')return xlsx([['RKM',D.rkm.map(r=>({Tanggal:r.date,Advisor:r.pic,Tipe:r.type,Kode:r.code,Nama:r.name,Kendala:r.issues,Keterangan:r.notes,'Status Sales Sekarang':R(r.code)?ST[R(r.code).st].l:''}))],['Kendala',kendalaCount(D.rkm).map(([k,n])=>({Kendala:k,Catatan:n}))]],'Kunjungan MR');

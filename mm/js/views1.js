@@ -45,7 +45,7 @@ function memberFilter(view,rows){const f=F(view);
   if(f.fu)rows=rows.filter(r=>statusOf(memEntOf(r.m))===f.fu);
   if(f.vf){const t=VCHK.find(v=>v.k===f.vf);if(t)rows=rows.filter(r=>t.f(r.m,r))}
   if(f.q){const tk=qTokens(f.q);rows=rows.filter(r=>{const h=memHay(r.m);return tk.every(a=>a.some(x=>h.includes(x)))})}
-  const sk=f.sort||'delta',dir=f.dir||(sk==='delta'?1:-1);const get={delta:r=>r.delta,cur:r=>r.cur,prev:r=>r.prevAdj,chg:r=>isFinite(r.chg)?r.chg:9e9,last:r=>r.last?+r.last:0,name:r=>r.m.name.toLowerCase(),km:r=>r.m.km??999,struk:r=>r.struk,margin:r=>r.margin}[sk]||(r=>r.delta);
+  const sk=f.sort||'delta',dir=f.dir||(sk==='delta'?1:-1);const get={delta:r=>r.delta,cur:r=>r.cur,prev:r=>r.prevAdj,chg:r=>isFinite(r.chg)?r.chg:9e9,last:r=>r.last?+r.last:0,name:r=>r.m.name.toLowerCase(),km:r=>r.m.km??999,struk:r=>r.struk,margin:r=>r.margin,klik:r=>{const k=klikOf(r.m);return k?k[0]:-1}}[sk]||(r=>r.delta);
   return[...rows].sort((a,b)=>{const x=get(a),y=get(b);return(x>y?1:x<y?-1:0)*dir});
 }
 const ME={};function memEntOf(m){return D.M.byId[m.id]||(ME[m.id]=ME[m.id]||memEnt(m))}
@@ -61,6 +61,7 @@ const MCOLS=[
   {k:'struk',l:'Struk & kunjungan',on:0,th:v=>sortTh(v,'struk','Struk','num'),td:r=>`<td class="num">${fmtN(r.struk)}<div class="mut">${fmtN(r.kunj)} kunjungan</div></td>`,sum:rs=>`${fmtN(sumBy(rs,r=>r.struk))}<div class="mut">${fmtN(sumBy(rs,r=>r.kunj))} kunjungan</div>`,num:1},
   {k:'margin',l:'Margin',on:0,th:v=>sortTh(v,'margin','Margin','num'),td:r=>`<td class="num">${fmtS(r.margin)}<div class="mut">${r.cur>0?pct(r.margin/r.cur,1):'–'}</div></td>`,sum:rs=>{const g=sumBy(rs,r=>r.margin),c=sumBy(rs,r=>r.cur);return`${fmtS(g)}<div class="mut">${c>0?pct(g/c,1):''}</div>`},num:1},
   {k:'last',l:'Terakhir belanja',on:1,th:v=>sortTh(v,'last','Terakhir belanja'),td:r=>`<td>${r.last?fmtD(r.last):'–'}<div class="mut">${r.since!=null?r.since+' hari lalu':''}</div></td>`},
+  {k:'klik',l:'Transaksi Klik',on:0,th:v=>sortTh(v,'klik','Transaksi Klik','num'),td:r=>{const k=klikOf(r.m);if(!k)return`<td class="num"><span class="mut">–</span></td>`;const t=k[0]+k[3];return`<td class="num"><b>${fmtS(k[0])}</b> <span class="tag ${k[4]>0?'reg':'neu'}">${k[4]>0?'Mix':'Hanya Klik'}</span><div class="mut">${t?pct(k[0]/t,0):'–'} dari belanja · ${fmtN(k[1])} struk · terakhir ${k[6]?fmtD(toDate(k[6])):'–'}</div></td>`},sum:rs=>{const ks=rs.map(r=>klikOf(r.m)).filter(Boolean);const a=sumBy(ks,k=>k[0]),b=sumBy(ks,k=>k[3]);return`${fmtS(a)}<div class="mut">${a+b?pct(a/(a+b),0):''} porsi Klik</div>`},num:1},
   {k:'st',l:'Status sales',on:1,th:()=>'<th>Status</th>',td:r=>`<td>${stTag(r.st)}</td>`},
   {k:'fu',l:'Follow-up',on:1,th:()=>'<th>Follow-up</th>',td:(r,m,e)=>{const fu=statusOf(e);return`<td><span class="tag ${FU_CLS[fu]}">${esc(fu)}</span>${picOf(e)?`<div class="mut">PIC ${esc(picLbl(picOf(e)))}</div>`:''}</td>`},
     sum:rs=>`${share(rs.filter(r=>statusOf(memEntOf(r.m))!=='Belum dihubungi').length,rs.length)} sudah dihubungi`},
@@ -143,6 +144,35 @@ function vDatabase(){const f=F('database');const C=CALC;const base=C.rows;const 
   return pageHead('Database member',`${fmtN(D.mem.length)} member (${fmtN(D.mem.filter(m=>m.master).length)} di master per ${fmtD(D.masterAsOf)}) · ${periodNote()}`,`<button class="btn" data-act="x-xls">${IC.xls} Excel hasil filter</button><button class="btn" data-act="x-csv">${IC.csv} CSV My Maps</button>`)
   +filterChips('database.st',chips,cur).replace(/<\/div>$/,`<button class="chip-b ghost" data-act="stmore">${showAll?'− Ringkas':'+ '+(ST_ORDER.length-MAIN.length)+' status lain'}</button></div>`)+memberFilterBar('database',rows)+mDetailMini(rows)+memberTable('database',rows);
 }
+
+/* ===== Sub menu Database member: Database Klik & Database TMI (permintaan pengguna 23 Des 2026) =====
+   Database Klik: member yang pernah transaksi lewat aplikasi Klik (ISReport evaluasi-sales, jenis transaksi KLIK vs TOKO = belanja langsung),
+   riwayat per bulan sejak Jan 2023 (data/x/klik.txt, dimuat saat halaman dibuka). Jenis: Mix (Klik + belanja langsung) / Hanya Klik.
+   Database TMI: member dengan kode sub outlet 7 (7, 7A, 7B, 7C, ...) dari semua sumber (master/pemetaan GARU, ISReport, file member).
+   Fitur sama dengan Database member (status, filter, tampilan tersimpan, kolom, Excel, CSV My Maps, detail member). */
+let KLIK_P=null;
+function klikData(){if(D.klik)return D.klik;if(!KLIK_P)KLIK_P=getEnc('klik').then(x=>{D.klik=x&&x.m?x:{m:{}}}).catch(e=>{console.warn('klik',e&&e.message);D.klik={m:{},err:1}}).then(()=>rerenderSoft());return null}
+const klikOf=m=>(D.klik&&m&&D.klik.m[U(m.code)])||null;
+const klikType=k=>!k?'':k[4]>0?'mix':'only';
+const KLIK_LBL={mix:'Mix · Klik + belanja langsung',only:'Hanya Klik'};
+const isTMI=m=>/^7/.test(String((m&&m.sub)||'').replace(/\s/g,'').toUpperCase());
+function periodKeyLbl(k){const m=/^(\d{4})-(\d\d)/.exec(k||'');return m?['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][+m[2]-1]+' '+m[1]:(k||'')}
+function vDbSub(view){const f=F(view);const C=CALC;const K=view==='dbklik';const T=K?'Database Klik':'Database TMI';
+  if(K&&!klikData())return pageHead(T,'Memuat riwayat transaksi Klik…','')+'<div class="loading"><div class="spin"></div><b>Memuat data transaksi Klik…</b></div>';
+  let base=C.rows.filter(r=>K?klikOf(r.m):isTMI(r.m));const all=base;
+  if(K&&f.kt)base=base.filter(r=>klikType(klikOf(r.m))===f.kt);
+  const rows=memberFilter(view,base);const cnt=countBy(base,r=>r.st);
+  const MAIN=['turun','absen','sleeper'],cur=f.st||'all',showAll=f.stmore||!['all','aktif',...MAIN].includes(cur);
+  const chips=[{k:'all',l:'Semua',n:base.length},{k:'aktif',l:'Aktif belanja',n:base.filter(r=>r.cur>0).length,dot:'#0ca30c'},...ST_ORDER.filter(k=>showAll||MAIN.includes(k)).map(k=>({k,l:ST[k].l,n:cnt[k]||0,dot:ST[k].c}))];
+  let sub,top='';
+  if(K){const KD=D.klik;const kc=countBy(all,r=>klikType(klikOf(r.m)));const unk=Object.keys(KD.m).filter(c=>!D.byCode[U(c)]).length;
+    const kg=sumBy(base,r=>klikOf(r.m)[0]),tg=sumBy(base,r=>klikOf(r.m)[3]);
+    sub=`${fmtN(all.length)} member pernah transaksi lewat aplikasi Klik · ISReport ${esc(periodKeyLbl(KD.from))} – ${KD.upto?fmtD(toDate(KD.upto)):''}${unk?` · ${fmtN(unk)} kode Klik belum ada di database member`:''} · ${periodNote()}`;
+    top=filterChips(view+'.kt',[{k:'',l:'Semua member Klik',n:all.length},{k:'mix',l:KLIK_LBL.mix,n:kc.mix||0,dot:'#2563eb'},{k:'only',l:KLIK_LBL.only,n:kc.only||0,dot:'#7c3aed'}],f.kt||'')
+      +`<div class="grid g4 mt-s">${kpiCard({l:'Member Klik',v:fmtN(base.length),note:f.kt?KLIK_LBL[f.kt]:`${fmtN(kc.mix||0)} mix · ${fmtN(kc.only||0)} hanya Klik`,accent:'red'})}${kpiCard({l:'Sales lewat Klik',v:fmtS(kg),note:`${fmtN(sumBy(base,r=>klikOf(r.m)[1]))} struk Klik · sejak ${esc(periodKeyLbl(KD.from))}`})}${kpiCard({l:'Sales belanja langsung',v:fmtS(tg),note:`member yang sama · ${fmtN(sumBy(base,r=>klikOf(r.m)[4]))} struk`})}${kpiCard({l:'Porsi Klik',v:kg+tg?pct(kg/(kg+tg),0):'–',note:'dari total belanja member ini'})}</div>`}
+  else{const subs=countBy(all,r=>U(String(r.m.sub).replace(/\s/g,'')));sub=`${fmtN(all.length)} member sub outlet 7 (${Object.entries(subs).sort().map(([k,n])=>`${esc(k)} ${fmtN(n)}`).join(' · ')}) · ${periodNote()}`}
+  return pageHead(T,sub,`<button class="btn" data-act="x-xls">${IC.xls} Excel hasil filter</button><button class="btn" data-act="x-csv">${IC.csv} CSV My Maps</button>`)+top
+  +filterChips(view+'.st',chips,cur).replace(/<\/div>$/,`<button class="chip-b ghost" data-act="stmore" data-v="${view}">${showAll?'− Ringkas':'+ '+(ST_ORDER.length-MAIN.length)+' status lain'}</button></div>`)+memberFilterBar(view,rows)+mDetailMini(rows)+memberTable(view,rows)}
 /* ===== PENURUNAN ===== */
 /* Analisis cepat berhenti / turun tajam (3 mode) */
 const DCLS=[['Berhenti','#d03b3b'],['Turun tajam','#ec835a'],['Turun','#eda100'],['Stabil','#a8a69f'],['Naik','#0ca30c']];

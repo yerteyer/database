@@ -176,7 +176,8 @@ function lastBuy(m,upto=D.P-1){const b=m.i*D.P;for(let q=upto;q>=0;q--){if(D.G[b
 function histOf(m){const b=m.i*D.P;return Array.from({length:D.P},(_,q)=>D.G[b+q])}
 
 /* ============ follow-up / db ============ */
-const fuOf=id=>S.fu[id]||{};
+const fuOf=id=>{const g=typeof ADM_ALIAS!=='undefined'&&ADM_ALIAS[id];if(!g)return S.fu[id]||{};
+  const ds=g.map(i=>S.fu[i]).filter(Boolean).sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));return ds.length?Object.assign({},...ds):{}};
 async function waitClaude(ms=10000){if(window.__STANDALONE)return false;const t0=Date.now();while(!(window.claude&&window.claude.use)){if(Date.now()-t0>ms)return false;await sleep(150)}return true}
 async function initCaps(){
   if(!(await waitClaude(10000))){setDbChip(window.__STANDALONE?'warn':'bad',window.__STANDALONE?'Salinan web · catatan di perangkat ini':'Mode lokal');loadLocal();fuRemoteInit();return}
@@ -221,7 +222,10 @@ function fuPush(id){if(!FU_REMOTE.url)return;FU_REMOTE.pending.add(id);fuSavePen
 function loadLocal(){try{S.fu=JSON.parse(localStorage.getItem('igr2_fu')||'{}')}catch(e){}}
 function setDbChip(k,t){const c=$('#chipDb');if(c)c.innerHTML=`<span class="dot ${k}"></span>${esc(t)}`}
 const writeQ={};
-function saveFU(id,patch,log){
+function saveFU(id,patch,log){const g=typeof ADM_ALIAS!=='undefined'&&ADM_ALIAS[id];
+  if(g){const base=fuOf(id);g.forEach(i=>{S.fu[i]={...base}});return Promise.all(g.map(i=>saveFU1(i,patch,log)))}
+  return saveFU1(id,patch,log)}
+function saveFU1(id,patch,log){
   const cur={...(S.fu[id]||{})};const next={...cur,...patch,at:new Date().toISOString()};if(S.uid)next.by=S.uid;
   if(log){const h=Array.isArray(cur.log)?cur.log.slice(-19):[];h.push({t:next.at,s:log});next.log=h}
   Object.keys(next).forEach(k=>{if(next[k]===''||next[k]==null)delete next[k]});S.fu[id]=next;

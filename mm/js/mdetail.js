@@ -66,4 +66,4 @@ function mDetailMini(rows){const f=F('database');if(f.nodet)return`<div class="m
   return`<div class="card mt"><div class="card-h"><div><h3>Detail kenaikan/penurunan · ${fmtN(rows.length)} member hasil filter</h3><p class="sub">${periodLabel(CALC.p)} vs ${esc(x.cl)}</p></div><button class="lnk" data-act="ftog2" data-v="database.nodet">Sembunyikan</button></div>
    <div class="grid g5">${mCards(x).map(o=>{const dc=o.d==null?'':`<span class="delta ${o.d===0?'':((o.d>0)!==!!o.bad?'up':'down')}">${o.d>0?'↗':o.d<0?'↘':''} ${sgnPct(o.d)}</span>`;
      return`<div class="kpi-b md" ${o.act||''} title="${esc(o.n+' · '+o.c)}"><span class="lbl">${o.l}</span><b>${o.v}</b><span class="small">${dc}</span><span class="mut small">${o.n}</span><span class="mut small">${o.c}</span></div>`}).join('')}</div>
-   <p class="small muted">${mFoot(x)}${x.Lc<x.dc?' Untuk hasil filter, sales & margin pembanding tgl 1–'+x.Lc+' diperkirakan dari pola harian seluruh member.':''}</p></div>`}
+</div>`}

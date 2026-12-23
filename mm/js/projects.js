@@ -290,7 +290,7 @@ function parsePpob(ds){const out={rows:[],ok:false};const sh=ds&&ds.sheets;if(!s
   out.ok=out.rows.length>0;return out}
 
 function buildProjects(){
-  const raw=S.raw;D.M.loy=parseLoyalty(raw.loyalty);D.M.slp=parseSleepers(raw.sleepers);D.M.map=parseMapping(raw.mapping);D.M.svy=parseSurvey(raw.survey);D.M.svyTolak=[];D.M.svy.rows.forEach(r=>{if(!r.pending)return;const v=lastAktivasi(r);if(fixTolak(v)){r.pending=false;r.tolakRkm=v;D.M.svyTolak.push(r)}});D.M.lms=parseLms(raw.lms);if(D.mapExtra&&D.mapExtra.length){D.M.map.rows=[...D.M.map.rows,...D.mapExtra]}
+  const raw=S.raw;D.M.loy=parseLoyalty(raw.loyalty);D.M.slp=parseSleepers(raw.p2bb||raw.sleepers);/* P2 Klik · Belum belanja sejak 1 Okt: daftar aturan Klik (transaksi Klik > belanja langsung) dari ISReport bila ada (23 Des 2026) */D.M.map=parseMapping(raw.mapping);D.M.svy=parseSurvey(raw.survey);D.M.svyTolak=[];D.M.svy.rows.forEach(r=>{if(!r.pending)return;const v=lastAktivasi(r);if(fixTolak(v)){r.pending=false;r.tolakRkm=v;D.M.svyTolak.push(r)}});D.M.lms=parseLms(raw.lms);if(D.mapExtra&&D.mapExtra.length){D.M.map.rows=[...D.M.map.rows,...D.mapExtra]}
   if(LMS.period==='2026-11')D.M.lms.rows=D.M.lms.rows.filter(e=>!MYMAPS_OUT.lms.has(U(e.code)));D.M.svy.rows=D.M.svy.rows.filter(e=>!MYMAPS_OUT.svy.has(e.id));
   D.M.ppob=parsePpob(raw.ppob);
   applyExcelPic();

@@ -5,7 +5,7 @@ const DBX_KEY='igr2_dbx';const DBX_VIEWS=['database','penurunan','dbklik','dbtmi
 const DBX=(()=>{try{return JSON.parse(localStorage.getItem(DBX_KEY)||'{}')||{}}catch(e){return{}}})();
 ['cols','size','views','last'].forEach(k=>{if(!DBX[k]||typeof DBX[k]!=='object')DBX[k]={}});
 const dbxSave=debounce(()=>{try{localStorage.setItem(DBX_KEY,JSON.stringify(DBX))}catch(e){}},400);
-const dbxCols=v=>Array.isArray(DBX.cols[v])?DBX.cols[v]:MCOLS.filter(c=>c.on||(v==='dbklik'&&c.k==='klik')).map(c=>c.k);
+const dbxCols=v=>Array.isArray(DBX.cols[v])?DBX.cols[v]:MCOLS.filter(c=>c.on||(v==='dbklik'&&c.k==='klik')||(v==='dbtmi'&&c.k==='tmi')).map(c=>c.k);
 const dbxSize=v=>[25,50,100,200].includes(DBX.size[v])?DBX.size[v]:50;
 const dbxDense=()=>!!DBX.dense;
 /* filter yang ikut disimpan di tampilan (status, filter, urutan) */

@@ -252,7 +252,10 @@ function svkClean(o){const del0=o.rows.filter(e=>e.cmsDel);const all=o.rows.filt
   all.forEach(e=>{const c=memOf(e);const co=e.coord;e.km=co?kmFrom(IGR_PKU,co):null;
     if(c){e.memCode=c;mem.push(e)}else if(e.km==null||e.km>SVK_KM)far.push(e);else rest.push(e)});
   rest.sort((a,b)=>(!!b.sv-!!a.sv)||(+b.noSurvey||0)-(+a.noSurvey||0));const seen=new Set();
-  rest=rest.filter(e=>{const ks=[e.phone&&'p:'+e.phone,e.owner&&e.toko&&'n:'+nmKey(e.owner)+'|'+nmKey(e.toko)].filter(Boolean);if(ks.some(x=>seen.has(x))){dup.push(e);return false}ks.forEach(x=>seen.add(x));return true});
+  const keep={};const svKeys=e=>[e.phone&&'p:'+e.phone,e.owner&&e.toko&&'n:'+nmKey(e.owner)+'|'+nmKey(e.toko)].filter(Boolean);
+  /* nomor survey yang dobel tetap menempel di baris yang dipakai (altNos) supaya bisa dicari (permintaan pengguna 23 Des 2026) */
+  const addAlt=(k,e)=>{if(e.noSurvey&&k.noSurvey!==e.noSurvey){(k.altNos=k.altNos||[]).includes(e.noSurvey)||k.altNos.push(e.noSurvey)}};
+  rest=rest.filter(e=>{const ks=svKeys(e);const hit=ks.find(x=>seen.has(x));if(hit){dup.push(e);addAlt(keep[hit],e);return false}ks.forEach(x=>{seen.add(x);keep[x]=e});return true});
   /* calon MM Horeka hanya untuk Deni & Fitrah (permintaan pengguna 11 Des 2026): dipilih yang paling sering RKM di kelurahannya → kecamatan → RKM terdekat.
      e.horPic = PIC Horeka yang disarankan (juga untuk calon Horeka yang surveyornya sudah terisi advisor reguler) */
   const HOR_PICS=['DENI','FITRAH'];const topIn=(c,ok)=>{const t=c&&Object.entries(c).filter(([k])=>ok(k)).sort((x,y)=>y[1]-x[1])[0];return t?t[0]:''};
@@ -264,8 +267,8 @@ function svkClean(o){const del0=o.rows.filter(e=>e.cmsDel);const all=o.rows.filt
     if(e.sv)return;e.svAuto=1;if(hor){e.pic=e.horPic;e.picHow=e.horHow}else{const g=pickPic(e,okP);e.pic=g.pic;e.picHow=g.how}
     nosv.push(e)});
   rest.sort((a,b)=>((b.tgl||0)-(a.tgl||0))||(+b.noSurvey||0)-(+a.noSurvey||0));
-  const dk=new Set(rest.flatMap(e=>[e.phone&&'p:'+e.phone,e.owner&&e.toko&&'n:'+nmKey(e.owner)+'|'+nmKey(e.toko)].filter(Boolean)));
-  const del=del0.filter(e=>{e.km=e.coord?kmFrom(IGR_PKU,e.coord):null;const ks=[e.phone&&'p:'+e.phone,e.owner&&e.toko&&'n:'+nmKey(e.owner)+'|'+nmKey(e.toko)].filter(Boolean);if(ks.some(x=>dk.has(x)))return false;ks.forEach(x=>dk.add(x));return true});
+  const dk={};rest.forEach(e=>svKeys(e).forEach(x=>{dk[x]=dk[x]||e}));
+  const del=del0.filter(e=>{e.km=e.coord?kmFrom(IGR_PKU,e.coord):null;const ks=svKeys(e);const hit=ks.find(x=>dk[x]);if(hit){addAlt(dk[hit],e);return false}ks.forEach(x=>{dk[x]=e});return true});
   o.rows=rest.concat(del);o.drop={mem,nosv,far,dup,total:all.length,del:del.length}}
 function memEnt(m){return{id:m.id,src:'MEM',code:m.code,name:m.name,m,coord:m.coord,phone:m.phone,kel:title(m.vil),kec:title(m.dist),addr:m.addr,seg:m.seg,sub:m.sub}}
 function entOf(id){if(!id)return null;if(D.M.byId&&D.M.byId[id])return D.M.byId[id];if(id.startsWith('M-')){const m=D.mem.find(x=>x.id===id);return m?memEnt(m):null}return null}

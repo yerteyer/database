@@ -359,7 +359,7 @@ const PON_FROM='2026-12-15';
 function buildPoinProj(){const out={rows:[],ok:false,asOf:'10 Des 2026'};const a=S.raw.poin&&S.raw.poin.sheets&&S.raw.poin.sheets.main;if(!a)return out;
   const fn=String(S.raw.poin.fileName||'');const mt=/per\s+([^)]+)\)/i.exec(fn);if(mt)out.asOf=mt[1].trim();
   const inProj=new Set();const addC=c=>{c=U(c||'');if(c)inProj.add(c)};const addE=e=>{if(!e)return;addC(e.code);addC(e.memCode);if(e.m)addC(e.m.code);if(e.svy&&e.svy.code)addC(e.svy.code)};
-  [...projRows('svy'),...D.M.slp.rows,...((D.M.ktr&&D.M.ktr.rows)||[]),...(D.M.kecil||[]),...D.M.lms.rows,...((D.M.svk&&D.M.svk.rows)||[]),...((D.M.ppob&&D.M.ppob.rows)||[])].forEach(addE);
+  [...projRows('svy'),...D.M.slp.rows,...((D.M.ktr&&D.M.ktr.rows)||[]),...(D.M.kecil||[]),...D.M.lms.rows,...((D.M.svk&&D.M.svk.rows)||[]).filter(e=>!e.cmsDel),...((D.M.ppob&&D.M.ppob.rows)||[])].forEach(addE);
   const nIn={};
   for(const r of a.slice(1)){const code=String(r[0]||'').trim();if(!code)continue;if(inProj.has(U(code))){nIn[code]=1;continue}if(r.length<13)continue;
     const m=D.byCode[U(code)]||null;const sub=String(r[4]||(m&&m.sub)||'');

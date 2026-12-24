@@ -269,6 +269,8 @@ function svkClean(o){const del0=o.rows.filter(e=>e.cmsDel);const all=o.rows.filt
   rest.sort((a,b)=>((b.tgl||0)-(a.tgl||0))||(+b.noSurvey||0)-(+a.noSurvey||0));
   const dk={};rest.forEach(e=>svKeys(e).forEach(x=>{dk[x]=dk[x]||e}));
   const del=del0.filter(e=>{e.km=e.coord?kmFrom(IGR_PKU,e.coord):null;const ks=svKeys(e);const hit=ks.find(x=>dk[x]);if(hit){addAlt(dk[hit],e);return false}ks.forEach(x=>{dk[x]=e});return true});
+  /* calon yang No HP-nya sudah terdaftar di data poin member → dianggap sudah member walau CMS masih "Non Member" (permintaan pengguna 24 Des 2026); tetap tampil, tidak masuk My Maps */
+  const PX=typeof poinIx==='function'?poinIx():null;rest.forEach(e=>{const ph=phone62(e.phone||'');if(PX&&ph&&PX.p[ph]!=null)e.hpMember=1});
   o.rows=rest.concat(del);o.drop={mem,nosv,far,dup,total:all.length,del:del.length}}
 function memEnt(m){return{id:m.id,src:'MEM',code:m.code,name:m.name,m,coord:m.coord,phone:m.phone,kel:title(m.vil),kec:title(m.dist),addr:m.addr,seg:m.seg,sub:m.sub}}
 function entOf(id){if(!id)return null;if(D.M.byId&&D.M.byId[id])return D.M.byId[id];if(id.startsWith('M-')){const m=D.mem.find(x=>x.id===id);return m?memEnt(m):null}return null}

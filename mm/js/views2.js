@@ -169,6 +169,7 @@ function admQueue(){const q=(S._projRows||[]).filter(e=>phoneOf(e)&&statusOf(e)=
     $('#aqskip',bg).onclick=()=>{i++;show()};$('#aqbad',bg).onclick=()=>{saveFU(e.id,{status:'Nomor tidak aktif'},'Nomor tidak aktif');i++;show()}};
   show()}
 function visCells(r){const v=visitOf(r);
+  if(r.hpMember&&!v)return`<td><span class="tag good">✓ Sudah member (No HP terdaftar)</span><div class="mut small">No HP ada di data poin member</div></td><td><textarea class="inp" data-act="fu" data-k="note" data-id="${r.id}" rows="1" placeholder="kendala, janji, hasil">${esc(fuOf(r.id).note||'')}</textarea></td>`;
   if(v&&v.del)return`<td><span class="tag good">✓ Sudah RKM / dikunjungi</span><div class="mut small">${fmtD(toDate(v.date))}</div></td><td><textarea class="inp" data-act="fu" data-k="note" data-id="${r.id}" rows="1" placeholder="kendala, janji, hasil">${esc(fuOf(r.id).note||'')}</textarea></td>`;
   if(v&&v.adm)return`<td><span class="tag good">✓ Sudah dikunjungi</span><div class="mut small">Catatan admin · ${fmtD(toDate(v.date))}</div></td><td><textarea class="inp" data-act="fu" data-k="note" data-id="${r.id}" rows="1" placeholder="kendala, janji, hasil">${esc(fuOf(r.id).note||'')}</textarea></td>`;
   if(v)return`<td><span class="tag good">✓ Sudah dikunjungi</span><div class="mut small">${v.type?'RKM '+esc(title(v.type))+' · ':''}${fmtD(toDate(v.date))}${v.pic?' · '+esc(picLbl(U(v.pic))):''}</div></td><td class="small vis-note" data-tip="${esc([v.issues,v.notes].filter(Boolean).join(' — ').slice(0,400))}">${esc(rkmBrief(v))}</td>`;
